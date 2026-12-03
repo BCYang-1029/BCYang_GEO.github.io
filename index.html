@@ -1,0 +1,204 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>BCYang｜地理・教育・研究</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Noto Sans TC", sans-serif;
+            background: #f5f7f4;
+            color: #263b37;
+            line-height: 1.8;
+        }
+
+        header {
+            background: #173d42;
+            color: white;
+            padding: 60px 24px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        header h1 {
+            font-size: clamp(32px, 5vw, 48px);
+            margin: 10px 0;
+            letter-spacing: 4px;
+        }
+
+        .subtitle {
+            color: #c4dbd5;
+            letter-spacing: 2px;
+            font-size: 14px;
+        }
+
+        main {
+            padding: 36px 20px;
+        }
+
+        section {
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            border-left: 5px solid #315b55;
+            padding-left: 14px;
+            font-size: 24px;
+        }
+
+        h3 {
+            margin-bottom: 12px;
+        }
+
+        .chapter {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid #dce5df;
+        }
+
+        .card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: white;
+            color: #173d42;
+            text-decoration: none;
+            padding: 22px;
+            border: 1px solid #dce5df;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            background: #edf4ef;
+            border-color: #315b55;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px #00000010;
+        }
+
+        .card strong {
+            font-size: 19px;
+        }
+
+        .card p {
+            color: #687b75;
+            font-size: 14px;
+            margin: 4px 0 0;
+        }
+
+        .arrow {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        footer {
+            padding: 28px;
+            text-align: center;
+            color: #687b75;
+            font-size: 13px;
+            border-top: 1px solid #dce5df;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                padding: 36px 20px;
+            }
+
+            .chapter {
+                padding: 14px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="container">
+            <div class="subtitle">
+                BCYANG ｜ GEOGRAPHY & RESEARCH
+            </div>
+
+            <h1>地理・教育・研究</h1>
+
+            <div>楊博丞 Bo-Cheng Yang</div>
+
+            <p>地理教育、環境研究與數位學習資源平台</p>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- 個人學術網站 -->
+
+        <section>
+            <h2>01　個人學術與專業檔案</h2>
+
+            <a class="card" href="./aboutybc.html">
+                <div>
+                    <strong>關於我 About Me</strong>
+                    <p>個人簡介、學術研究、專業經歷與論文發表</p>
+                </div>
+                <span class="arrow">↗</span>
+            </a>
+        </section>
+
+
+        <!-- 高中地理教學資源 -->
+
+        <section>
+            <h2>02　高中地理教學資源</h2>
+
+            <h3>第一冊｜自然地理</h3>
+
+            <div class="chapter">
+
+                <h3>第六章　天氣與氣候</h3>
+
+                <a class="card" href="./B1.6-W%26C1.html">
+                    <div>
+                        <strong>氣溫、氣壓與風</strong>
+                        <p>地理互動實驗室（一）</p>
+                    </div>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="card" href="./B1.6-W%26C2.html">
+                    <div>
+                        <strong>冷暖空氣與熱力環流</strong>
+                        <p>地理互動實驗室（二）</p>
+                    </div>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        © 2026 Bo-Cheng Yang. All Rights Reserved.
+    </footer>
+
+</body>
+</html>
