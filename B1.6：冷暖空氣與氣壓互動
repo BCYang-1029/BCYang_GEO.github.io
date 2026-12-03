@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>高一地理互動實驗室：氣溫、氣壓與風</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 自訂滑桿樣式 */
+    input[type="range"].temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #94a3b8 50%, #ef4444 100%);
+      outline: none;
+    }
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #1e293b;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].temp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* 動畫效果 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes rainFall {
+      0% { transform: translateY(0px); opacity: 0.9; }
+      100% { transform: translateY(22px); opacity: 0; }
+    }
+    @keyframes sunSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+
+    .animate-float { animation: floatSlow 2.6s ease-in-out infinite; }
+    .animate-rain { animation: rainFall 0.9s linear infinite; }
+    .animate-sun { animation: sunSpin 14s linear infinite; }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+    .animate-flow {
+      stroke-dasharray: 10 4;
+      animation: dashFlow 0.8s linear infinite;
+    }
+    .animate-pulse-soft { animation: pulseSoft 1.8s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300">
+          <!-- 風圖示 -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2m10.6 11.4A2 2 0 1 0 14 16H2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-wide leading-tight">高一地理：氣溫、氣壓與風</h1>
+          <p class="text-xs text-slate-400 hidden sm:block">互動式概念建構平台（L7–8 氣候要素與大氣環流）</p>
+        </div>
+      </div>
+
+      <!-- 老師示範模式開關 & 重置 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <label class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700/80 px-3 py-1.5 rounded-xl border border-slate-700 cursor-pointer select-none transition">
+          <input type="checkbox" id="teacherModeToggle" class="w-4 h-4 accent-amber-400 rounded cursor-pointer" />
+          <span class="text-xs sm:text-sm font-medium text-amber-300">老師示範模式</span>
+        </label>
+        <button id="resetAllBtn" class="text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-xl border border-slate-700 transition">
+          重置進度
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 三步驟進度導覽 -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[60px] sm:top-[64px] z-20">
+    <div class="max-w-5xl mx-auto px-3 py-2.5">
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="goToStep(1)" id="tab-step-1" class="step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0">1</span>
+          <span class="truncate">溫度與氣壓</span>
+        </button>
+        <button onclick="goToStep(2)" id="tab-step-2" class="step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0">2</span>
+          <span class="truncate">風的產生</span>
+        </button>
+        <button onclick="goToStep(3)" id="tab-step-3" class="step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2">
+          <span class="step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0">3</span>
+          <span class="truncate">海陸風與季風</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-5 space-y-5">
+
+    <!-- ==================== STEP 1：單一空氣柱 ==================== -->
+    <section id="section-step-1" class="space-y-4">
+      <!-- 引導任務列 -->
+      <div class="bg-sky-50 border-l-4 border-sky-500 rounded-r-2xl p-4 shadow-sm flex items-start gap-3">
+        <div class="bg-sky-500 text-white text-xs font-black px-2.5 py-1 rounded-lg shrink-0 mt-0.5">任務 1</div>
+        <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+          先在<strong>平地（0m）</strong>拖動<strong>氣溫滑桿</strong>，觀察虛線框內分子數與彈簧磅秤的變化；再試著把<strong>海拔高度</strong>拉高到高山，看看空氣柱與氣壓會發生什麼事！
+        </p>
+      </div>
+
+      <!-- 互動實驗區 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        
+        <!-- 左/上：形象化視覺舞台（開放式虛線框 + 彈簧磅秤） -->
+        <div class="lg:col-span-7 bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col items-center justify-between relative overflow-hidden">
+          <!-- 天空背景層（隨溫度變換色調） -->
+          <div id="s1-sky-bg" class="w-full rounded-2xl relative overflow-hidden border border-slate-200 transition-colors duration-500" style="height: 410px; background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 75%, #e2e8f0 100%);">
+            
+            <!-- 頂部天氣圖示區（太陽 / 雲雨） -->
+            <div class="absolute top-3 left-0 right-0 flex justify-center items-center pointer-events-none z-10 h-16">
+              <!-- 晴天太陽（冷空氣下沉） -->
+              <div id="s1-weather-sun" class="hidden items-center gap-2 bg-white/85 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-sm border border-amber-200">
+                <svg class="w-7 h-7 text-amber-400 animate-sun" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="12" cy="12" r="5"/>
+                  <path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1v3m0 16v3M4.22 4.22l2.12 2.12m11.32 11.32l2.12 2.12M1 12h3m16 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/>
+                </svg>
+                <span class="text-xs sm:text-sm font-bold text-amber-700">下沉氣流 → 天氣晴朗</span>
+              </div>
+
+              <!-- 陰雨雲朵（暖空氣上升） -->
+              <div id="s1-weather-cloud" class="hidden items-center gap-2 bg-white/85 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-sm border border-slate-300">
+                <div class="relative w-8 h-7 flex items-center justify-center">
+                  <svg class="w-8 h-7 text-slate-500 animate-float" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                  </svg>
+                  <span class="absolute -bottom-1 left-2 w-0.5 h-2 bg-sky-500 rounded-full animate-rain"></span>
+                  <span class="absolute -bottom-1 left-4 w-0.5 h-2 bg-sky-500 rounded-full animate-rain" style="animation-delay:0.3s"></span>
+                  <span class="absolute -bottom-1 left-6 w-0.5 h-2 bg-sky-500 rounded-full animate-rain" style="animation-delay:0.6s"></span>
+                </div>
+                <span class="text-xs sm:text-sm font-bold text-slate-700">上升氣流 → 成雲致雨</span>
+              </div>
+
+              <!-- 常溫平靜 -->
+              <div id="s1-weather-normal" class="flex items-center gap-2 bg-white/80 backdrop-blur-sm px-3.5 py-1.5 rounded-full shadow-sm border border-slate-200">
+                <span class="text-xs sm:text-sm font-bold text-slate-600">常溫平衡狀態（基準 1013 hPa）</span>
+              </div>
+            </div>
+
+            <!-- 右上角：即時分子計數器 -->
+            <div class="absolute top-3 right-3 z-20 bg-white/95 backdrop-blur px-3 py-2 rounded-xl shadow-sm border border-slate-200 text-right">
+              <div class="text-[11px] font-bold text-slate-400">單位空間內分子數</div>
+              <div class="flex items-baseline justify-end gap-1">
+                <span id="s1-particle-count" class="text-2xl font-black font-mono text-slate-700">30</span>
+                <span class="text-xs font-bold text-slate-500">顆</span>
+              </div>
+              <div id="s1-density-tag" class="text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 bg-slate-100 text-slate-600">
+                密度適中
+              </div>
+            </div>
+
+            <!-- 左上角：高低氣壓大徽章 -->
+            <div class="absolute top-3 left-3 z-20 flex flex-col items-center">
+              <div id="s1-pressure-badge" class="w-14 h-14 rounded-full bg-white border-4 border-slate-300 text-slate-400 shadow-md flex items-center justify-center text-3xl font-black transition-all duration-300">
+                -
+              </div>
+              <span id="s1-pressure-label" class="mt-1 text-xs font-bold text-slate-500 bg-white/85 px-2 py-0.5 rounded-full shadow-sm">
+                氣壓平衡
+              </span>
+            </div>
+
+            <!-- 核心粒子 Canvas（涵蓋整個開放區域，讓分子可以進出虛線框！） -->
+            <canvas id="s1-canvas" class="w-full h-full block"></canvas>
+
+            <!-- 膨脹 / 收縮 視覺提示文字 -->
+            <div id="s1-expand-hint" class="hidden absolute top-[44%] left-2 sm:left-4 z-10 pointer-events-none">
+              <div class="bg-red-500/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow animate-pulse-soft flex items-center gap-1">
+                <span>← 分子被擠出</span>
+              </div>
+            </div>
+            <div id="s1-expand-hint-r" class="hidden absolute top-[44%] right-2 sm:right-4 z-10 pointer-events-none">
+              <div class="bg-red-500/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow animate-pulse-soft flex items-center gap-1">
+                <span>分子被擠出 →</span>
+              </div>
+            </div>
+
+            <div id="s1-contract-hint" class="hidden absolute top-[52%] left-2 sm:left-4 z-10 pointer-events-none">
+              <div class="bg-blue-600/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow animate-pulse-soft flex items-center gap-1">
+                <span>分子補進 →</span>
+              </div>
+            </div>
+            <div id="s1-contract-hint-r" class="hidden absolute top-[52%] right-2 sm:right-4 z-10 pointer-events-none">
+              <div class="bg-blue-600/90 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow animate-pulse-soft flex items-center gap-1">
+                <span>← 分子補進</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 圖例說明 -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mt-3 px-1 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <span class="w-4 h-0.5 border-t-2 border-dashed border-slate-500 inline-block"></span>
+              虛線框 ＝ 單位地表面積空氣柱（開放空間）
+            </span>
+            <span class="font-medium text-slate-600">
+              底座數值：氣壓 <strong id="s1-hpa-mini" class="font-mono text-slate-800">1013</strong> hPa
+            </span>
+          </div>
+        </div>
+
+        <!-- 右/下：溫度控制面板 + 即時狀態因果卡 -->
+        <div class="lg:col-span-5 flex flex-col gap-4 justify-between">
+          <!-- 溫度與海拔控制卡片 -->
+          <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <!-- 氣溫滑桿 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                  <span class="w-2.5 h-5 rounded-full bg-gradient-to-b from-red-500 to-blue-500 inline-block"></span>
+                  調整地表氣溫
+                </h2>
+                <div class="text-right">
+                  <span id="s1-temp-display" class="text-2xl font-black font-mono text-slate-700">20°C</span>
+                  <span id="s1-temp-sub" class="hidden block text-[11px] font-bold text-purple-600">高山實測氣溫</span>
+                </div>
+              </div>
+              <input id="s1-temp-slider" type="range" min="5" max="35" value="20" step="1" class="w-full temp-slider" />
+              <div class="flex justify-between text-xs font-bold">
+                <span class="text-blue-600">❄️ 5°C（冷）</span>
+                <span class="text-slate-400">平地基準 20°C</span>
+                <span class="text-red-500">🔥 35°C（暖）</span>
+              </div>
+            </div>
+
+            <!-- 海拔高度滑桿 -->
+            <div class="space-y-2 pt-3 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                  <span class="w-2.5 h-5 rounded-full bg-emerald-600 inline-block"></span>
+                  調整海拔高度
+                </h2>
+                <div id="s1-alt-display" class="text-xl font-black font-mono text-emerald-700">0 m</div>
+              </div>
+              <input id="s1-alt-slider" type="range" min="0" max="3000" value="0" step="500" class="w-full h-3 rounded-full accent-emerald-600 cursor-pointer bg-slate-200" />
+              <div class="flex justify-between text-xs font-bold text-slate-500">
+                <span>🏖️ 平地 0m</span>
+                <span>1500m</span>
+                <span>⛰️ 高山 3000m</span>
+              </div>
+            </div>
+
+            <!-- 一鍵快捷按鈕（方便老師上課對比） -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              <button onclick="setStep1Preset(6, 0)" class="py-2 px-2 rounded-xl text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition">
+                ❄️ 平地冷空氣
+              </button>
+              <button onclick="setStep1Preset(20, 0)" class="py-2 px-2 rounded-xl text-xs font-bold bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 transition">
+                ⚖️ 平地常溫
+              </button>
+              <button onclick="setStep1Preset(34, 0)" class="py-2 px-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition">
+                🔥 平地暖空氣
+              </button>
+              <button onclick="setStep1Preset(20, 3000)" class="py-2 px-2 rounded-xl text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition">
+                ⛰️ 高山 3000m
+              </button>
+            </div>
+          </div>
+
+          <!-- 形象化因果觀察卡 -->
+          <div id="s1-status-card" class="bg-white rounded-3xl shadow-sm border-2 border-slate-200 p-5 flex-1 flex flex-col justify-center space-y-3 transition-colors duration-300">
+            <div class="flex items-center justify-between">
+              <span id="s1-status-title" class="text-lg font-black text-slate-700">常溫空氣</span>
+              <span id="s1-status-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">氣壓平衡</span>
+            </div>
+            <p id="s1-status-desc" class="text-sm text-slate-600 leading-relaxed">
+              請試著把滑桿拉到最左邊（冷）與最右邊（熱），觀察<strong>虛線框內的分子顆數</strong>與<strong>底部彈簧的壓扁程度</strong>！
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div class="bg-white/80 rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-bold text-slate-400">彈簧磅秤狀態</div>
+                <div id="s1-spring-text" class="text-sm font-bold text-slate-700 mt-0.5">高度適中</div>
+              </div>
+              <div class="bg-white/80 rounded-xl p-3 border border-slate-200/80">
+                <div class="text-[11px] font-bold text-slate-400">垂直氣流與天氣</div>
+                <div id="s1-flow-text" class="text-sm font-bold text-slate-700 mt-0.5">平靜穩定</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1 即時小檢核 -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-black">✓</span>
+            觀察小檢核：點選空格完成推論
+          </h3>
+          <span class="text-xs text-slate-400">點擊灰底按鈕切換選項</span>
+        </div>
+
+        <div class="text-sm sm:text-base leading-loose text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+          在<strong>相同海拔高度</strong>下，當<strong>氣溫升高</strong>時 → 空氣分子劇烈運動而膨脹，部分分子被擠出單位空間 → 框內空氣密度變
+          <button onclick="cycleQuiz1(0)" id="q1-btn-0" class="inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-white border-2 border-slate-300 text-slate-700 hover:border-sky-400 transition">？</button>
+          → 壓在彈簧磅秤上的重量變
+          <button onclick="cycleQuiz1(1)" id="q1-btn-1" class="inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-white border-2 border-slate-300 text-slate-700 hover:border-sky-400 transition">？</button>
+          → 地表形成
+          <button onclick="cycleQuiz1(2)" id="q1-btn-2" class="inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-white border-2 border-slate-300 text-slate-700 hover:border-sky-400 transition">？</button>
+          ，氣流上升使天氣多
+          <button onclick="cycleQuiz1(3)" id="q1-btn-3" class="inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-white border-2 border-slate-300 text-slate-700 hover:border-sky-400 transition">？</button>
+          。
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div id="q1-feedback" class="text-sm font-bold text-slate-500">完成 4 個空格後點擊「檢查答案」</div>
+          <div class="flex items-center gap-2">
+            <button onclick="checkQuiz1()" id="q1-check-btn" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition">
+              檢查答案
+            </button>
+            <button onclick="goToStep(2)" id="s1-next-btn" class="hidden px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+              進入 Step 2：風的產生 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2：雙柱對照與風的產生 ==================== -->
+    <section id="section-step-2" class="hidden space-y-4">
+      <!-- 引導任務列 -->
+      <div class="bg-indigo-50 border-l-4 border-indigo-500 rounded-r-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="bg-indigo-600 text-white text-xs font-black px-2.5 py-1 rounded-lg shrink-0 mt-0.5">任務 2</div>
+          <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+            左右兩側分別是不同溫度的空氣。先<strong>預測</strong>：把中間隔板抽掉後，<strong>近地面的風向袋與空氣分子</strong>會往哪裡吹？
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <!-- 氣壓梯度（風力強弱）切換 -->
+          <div class="flex items-center bg-white border border-indigo-200 rounded-xl p-0.5 shadow-sm text-xs font-bold">
+            <span class="px-2 text-slate-500">溫差/氣壓差：</span>
+            <button onclick="setStep2Gradient(false)" id="s2-grad-weak" class="px-2.5 py-1 rounded-lg transition text-slate-500 hover:text-indigo-700">小（微風）</button>
+            <button onclick="setStep2Gradient(true)" id="s2-grad-strong" class="px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white">大（強風）</button>
+          </div>
+          <button onclick="swapStep2Sides()" class="text-xs sm:text-sm font-bold bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl shadow-sm transition">
+            ⇄ 互換左右冷暖
+          </button>
+        </div>
+      </div>
+
+      <!-- 雙柱互動舞台 -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="relative w-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50" style="height: 380px;">
+          <canvas id="s2-canvas" class="w-full h-full block"></canvas>
+
+          <!-- 中間實體隔板（抽掉時往上滑） -->
+          <div id="s2-divider" class="absolute top-0 bottom-12 left-1/2 -translate-x-1/2 w-5 bg-slate-700/90 border-x-2 border-slate-500 shadow-lg flex items-center justify-center transition-transform duration-700 ease-in-out z-10">
+            <span class="text-[11px] font-bold text-amber-300 tracking-widest" style="writing-mode: vertical-rl;">隔板（預測後抽出）</span>
+          </div>
+        </div>
+
+        <!-- 預測互動按鈕區 -->
+        <div class="mt-5">
+          <div id="s2-predict-box" class="flex flex-col items-center gap-3">
+            <div class="text-sm font-bold text-slate-700">請點擊預測「近地面」的風向：</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-xl">
+              <button onclick="predictWind('left-to-right')" class="py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base bg-slate-50 hover:bg-indigo-50 text-slate-800 border-2 border-slate-300 hover:border-indigo-400 transition flex items-center justify-center gap-2 shadow-sm">
+                <span>風由左吹向右</span>
+                <span class="text-xl">→</span>
+              </button>
+              <button onclick="predictWind('right-to-left')" class="py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base bg-slate-50 hover:bg-indigo-50 text-slate-800 border-2 border-slate-300 hover:border-indigo-400 transition flex items-center justify-center gap-2 shadow-sm">
+                <span class="text-xl">←</span>
+                <span>風由右吹向左</span>
+              </button>
+            </div>
+            <div id="s2-feedback" class="text-sm font-bold min-h-[24px] text-center"></div>
+          </div>
+
+          <!-- 揭曉後的結論卡 -->
+          <div id="s2-result-card" class="hidden bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-emerald-800 font-black text-base flex items-center gap-2">
+                <span>🎉 預測正確！完整的熱力環流形成！</span>
+              </div>
+              <p class="text-sm text-emerald-900/80 leading-relaxed">
+                近地面空氣會從擁擠的<strong>高氣壓 (H)</strong> 水平流向空曠的<strong>低氣壓 (L)</strong>（這就是<strong>氣壓梯度力</strong>），搭配冷空氣下沉、暖空氣上升，就形成封閉的熱力環流圈。
+              </p>
+            </div>
+            <button onclick="goToStep(3)" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition shrink-0">
+              進入 Step 3：地理實戰 →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3：地理情境實戰 ==================== -->
+    <section id="section-step-3" class="hidden space-y-4">
+      <!-- 引導任務列 -->
+      <div class="bg-amber-50 border-l-4 border-amber-500 rounded-r-2xl p-4 shadow-sm flex items-start gap-3">
+        <div class="bg-amber-500 text-white text-xs font-black px-2.5 py-1 rounded-lg shrink-0 mt-0.5">任務 3</div>
+        <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+          結合剛剛的規則與「<strong>陸地比熱小（升溫快、降溫快）；海洋比熱大（升溫慢、降溫慢）</strong>」，實際判斷這兩種地理風系！
+        </p>
+      </div>
+
+      <!-- 情境切換器 -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <!-- 尺度選擇 -->
+          <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button onclick="selectScenario('breeze')" id="btn-sc-breeze" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+              🏖️ 小尺度：海陸風
+            </button>
+            <button onclick="selectScenario('monsoon')" id="btn-sc-monsoon" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+              🌏 中尺度：亞洲季風
+            </button>
+          </div>
+
+          <!-- 時間/季節子切換 -->
+          <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+            <button onclick="selectPhase('A')" id="btn-phase-A" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+              ☀️ 白天
+            </button>
+            <button onclick="selectPhase('B')" id="btn-phase-B" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition">
+              🌙 夜晚
+            </button>
+          </div>
+        </div>
+
+        <!-- 地理插畫動態舞台 (SVG) -->
+        <div class="relative w-full rounded-2xl overflow-hidden border border-slate-200" style="aspect-ratio: 16 / 8.5; min-height: 250px; max-height: 360px;">
+          <svg id="s3-svg" viewBox="0 0 800 420" class="w-full h-full block select-none">
+            <defs>
+              <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#e0f2fe"/>
+              </linearGradient>
+              <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0f172a"/>
+                <stop offset="100%" stop-color="#334155"/>
+              </linearGradient>
+              <linearGradient id="skyWinter" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#64748b"/>
+                <stop offset="100%" stop-color="#cbd5e1"/>
+              </linearGradient>
+              <linearGradient id="skySummer" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7"/>
+                <stop offset="100%" stop-color="#bae6fd"/>
+              </linearGradient>
+              <marker id="arrowRed" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+              </marker>
+              <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+              <marker id="arrowAmber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+              </marker>
+            </defs>
+
+            <!-- 天空 -->
+            <rect id="svg-sky" x="0" y="0" width="800" height="420" fill="url(#skyDay)"/>
+
+            <!-- 太陽 / 月亮 -->
+            <g id="svg-sun" transform="translate(680, 65)">
+              <circle r="26" fill="#fde047" opacity="0.35"/>
+              <circle r="18" fill="#facc15"/>
+            </g>
+            <g id="svg-moon" transform="translate(680, 65)" class="hidden">
+              <path d="M-8,-16 A18,18 0 1,0 16,10 A14,14 0 1,1 -8,-16 Z" fill="#fef08a"/>
+              <circle cx="-45" cy="-10" r="2" fill="#fff" opacity="0.8"/>
+              <circle cx="-110" cy="18" r="1.5" fill="#fff" opacity="0.7"/>
+              <circle cx="-180" cy="-15" r="2" fill="#fff" opacity="0.6"/>
+            </g>
+
+            <!-- 左側：海洋 -->
+            <path d="M 0 325 Q 100 315 200 325 T 400 325 L 400 420 L 0 420 Z" fill="#0284c7"/>
+            <path d="M 0 345 Q 100 338 200 345 T 400 345 L 400 420 L 0 420 Z" fill="#0369a1" opacity="0.6"/>
+            <!-- 小帆船 -->
+            <g transform="translate(110, 305)">
+              <path d="M -22 18 L 22 18 L 16 26 L -16 26 Z" fill="#f8fafc"/>
+              <path d="M 0 18 L 0 -10 L 18 14 Z" fill="#fef3c7"/>
+              <path d="M -2 16 L -2 -4 L -14 14 Z" fill="#e2e8f0"/>
+            </g>
+
+            <!-- 右側：陸地（顏色隨冬夏變化） -->
+            <path id="svg-land-hill" d="M 380 325 Q 480 285 600 295 T 800 275 L 800 420 L 380 420 Z" fill="#16a34a"/>
+            <path id="svg-land-front" d="M 370 335 Q 520 315 660 330 T 800 320 L 800 420 L 370 420 Z" fill="#15803d"/>
+            <!-- 小房子與樹 -->
+            <g transform="translate(620, 290)">
+              <rect x="0" y="10" width="26" height="18" fill="#fef9c3" stroke="#92400e" stroke-width="1.5"/>
+              <polygon points="-4,10 13,-4 30,10" fill="#dc2626"/>
+              <rect x="10" y="18" width="6" height="10" fill="#92400e"/>
+            </g>
+
+            <!-- 地名標籤 -->
+            <g font-weight="900" font-size="18" fill="#ffffff">
+              <text id="svg-left-name" x="200" y="388" text-anchor="middle">海洋（比熱大）</text>
+              <text id="svg-right-name" x="600" y="388" text-anchor="middle">陸地（比熱小）</text>
+            </g>
+
+            <!-- 階段 1 揭曉：高低氣壓徽章與垂直氣流 -->
+            <g id="svg-stage1-layer" class="hidden">
+              <!-- 左側（海）氣壓與垂直箭頭 -->
+              <g id="svg-left-badge" transform="translate(200, 265)">
+                <circle r="26" fill="#ffffff" stroke="#2563eb" stroke-width="5"/>
+                <text y="10" text-anchor="middle" font-size="30" font-weight="900" fill="#2563eb">H</text>
+              </g>
+              <text id="svg-left-temp-tag" x="200" y="312" text-anchor="middle" font-size="14" font-weight="700" fill="#e0f2fe">氣溫較低・冷空氣重</text>
+              <path id="svg-left-vert" d="M 200 120 L 200 222" stroke="#2563eb" stroke-width="6" stroke-linecap="round" marker-end="url(#arrowBlue)" class="animate-flow"/>
+
+              <!-- 右側（陸）氣壓與垂直箭頭 -->
+              <g id="svg-right-badge" transform="translate(600, 265)">
+                <circle r="26" fill="#ffffff" stroke="#ef4444" stroke-width="5"/>
+                <text y="10" text-anchor="middle" font-size="30" font-weight="900" fill="#ef4444">L</text>
+              </g>
+              <text id="svg-right-temp-tag" x="600" y="312" text-anchor="middle" font-size="14" font-weight="700" fill="#fef08a">氣溫較高・暖空氣輕</text>
+              <path id="svg-right-vert" d="M 600 228 L 600 126" stroke="#ef4444" stroke-width="6" stroke-linecap="round" marker-end="url(#arrowRed)" class="animate-flow"/>
+
+              <!-- 上升氣流頂端的小雲朵 -->
+              <g id="svg-cloud-left" class="hidden" transform="translate(160, 58)">
+                <path d="M 20 35 Q 5 35 5 22 Q 5 10 18 10 Q 24 0 38 4 Q 50 0 58 10 Q 72 10 72 23 Q 72 35 56 35 Z" fill="#ffffff" opacity="0.92"/>
+              </g>
+              <g id="svg-cloud-right" class="hidden" transform="translate(560, 58)">
+                <path d="M 20 35 Q 5 35 5 22 Q 5 10 18 10 Q 24 0 38 4 Q 50 0 58 10 Q 72 10 72 23 Q 72 35 56 35 Z" fill="#ffffff" opacity="0.92"/>
+              </g>
+            </g>
+
+            <!-- 階段 2 揭曉：近地面風向與高空環流 -->
+            <g id="svg-stage2-layer" class="hidden">
+              <!-- 近地面強風箭頭 -->
+              <path id="svg-surface-wind" d="M 245 265 L 545 265" stroke="#f59e0b" stroke-width="9" stroke-linecap="round" marker-end="url(#arrowAmber)" class="animate-flow"/>
+              <rect x="315" y="220" width="170" height="32" rx="16" fill="#1e293b" opacity="0.9"/>
+              <text id="svg-wind-name" x="400" y="242" text-anchor="middle" font-size="16" font-weight="900" fill="#fde047">海風（海 → 陸）</text>
+
+              <!-- 高空回流箭頭（淡色輔助） -->
+              <path id="svg-upper-wind" d="M 555 105 L 255 105" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 6" opacity="0.8"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 兩段式引導作答區 -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+          <!-- 第 1 步：判斷冷熱 -->
+          <div id="s3-q1-area" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm sm:text-base font-bold text-slate-800">
+              <span class="inline-block bg-slate-800 text-white text-xs px-2 py-0.5 rounded-md mr-1.5">步驟 A</span>
+              <span id="s3-q1-prompt">白天日照加熱，陸地比熱小升溫快，此時哪一邊氣溫較高？</span>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="answerS3Stage1('sea')" id="s3-btn-sea" class="px-4 py-2 rounded-xl text-sm font-bold bg-white hover:bg-sky-50 border-2 border-slate-300 text-slate-700 transition">
+                🌊 海洋較熱
+              </button>
+              <button onclick="answerS3Stage1('land')" id="s3-btn-land" class="px-4 py-2 rounded-xl text-sm font-bold bg-white hover:bg-emerald-50 border-2 border-slate-300 text-slate-700 transition">
+                ⛰️ 陸地較熱
+              </button>
+            </div>
+          </div>
+
+          <!-- 第 2 步：判斷風向（步驟 A 答對後展開） -->
+          <div id="s3-q2-area" class="hidden pt-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-sm sm:text-base font-bold text-slate-800">
+              <span class="inline-block bg-amber-500 text-white text-xs px-2 py-0.5 rounded-md mr-1.5">步驟 B</span>
+              氣壓 H、L 出現了！請判斷近地面會吹什麼風？
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="answerS3Stage2('sea-to-land')" id="s3-wind-btn-1" class="px-4 py-2 rounded-xl text-sm font-bold bg-white hover:bg-amber-50 border-2 border-slate-300 text-slate-700 transition">
+                由海吹向陸（海風）
+              </button>
+              <button onclick="answerS3Stage2('land-to-sea')" id="s3-wind-btn-2" class="px-4 py-2 rounded-xl text-sm font-bold bg-white hover:bg-amber-50 border-2 border-slate-300 text-slate-700 transition">
+                由陸吹向海（陸風）
+              </button>
+            </div>
+          </div>
+
+          <!-- 提示與回饋 -->
+          <div id="s3-feedback" class="text-sm font-bold text-slate-500 hidden"></div>
+        </div>
+
+        <!-- 講義重點整理小卡（步驟 B 完成後顯示） -->
+        <div id="s3-summary-card" class="hidden bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-1.5">
+          <div id="s3-summary-title" class="text-emerald-800 font-black text-base">✅ 地理重點整理</div>
+          <p id="s3-summary-text" class="text-sm text-emerald-900/85 leading-relaxed"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-4">
+    高一地理教學輔助工具・單一檔案離線可用
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 全域狀態管理
+    // =========================================================================
+    const appState = {
+      currentStep: 1,
+      teacherMode: false,
+      step1Completed: false,
+      step2Completed: false,
+
+      // Step 1
+      temp: 20, // 5 ~ 35 °C（平地基準氣溫）
+      altitude: 0, // 0 ~ 3000 m
+      quiz1Answers: [null, null, null, null],
+
+      // Step 2
+      s2LeftIsWarm: true,
+      s2StrongGradient: true,
+      s2Revealed: false,
+
+      // Step 3
+      s3Scenario: 'breeze', // 'breeze' | 'monsoon'
+      s3Phase: 'A',         // 'A' (Day / Jan) | 'B' (Night / Jul)
+      s3Stage: 0            // 0: 未答, 1: 已答冷熱, 2: 已答風向
+    };
+
+    // =========================================================================
+    // 導覽與模式控制
+    // =========================================================================
+    function updateNavUI() {
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById(`tab-step-${i}`);
+        const badge = btn.querySelector('.step-badge');
+        const section = document.getElementById(`section-step-${i}`);
+        const isActive = appState.currentStep === i;
+        const isDone = (i === 1 && appState.step1Completed) || (i === 2 && appState.step2Completed);
+
+        section.classList.toggle('hidden', !isActive);
+
+        if (isActive) {
+          btn.className = 'step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2 bg-slate-900 text-white border-slate-900 shadow-sm';
+          badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 bg-sky-400 text-slate-900';
+        } else if (isDone) {
+          btn.className = 'step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 bg-emerald-500 text-white';
+        } else {
+          btn.className = 'step-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition border-2 bg-white text-slate-500 border-slate-200 hover:bg-slate-50';
+          badge.className = 'step-badge w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 bg-slate-200 text-slate-600';
+        }
+      }
+
+      // 切換分頁後重新校正 Canvas 尺寸
+      requestAnimationFrame(() => {
+        if (appState.currentStep === 1) resizeS1Canvas();
+        if (appState.currentStep === 2) resizeS2Canvas();
+      });
+    }
+
+    function goToStep(step) {
+      appState.currentStep = step;
+      updateNavUI();
+      if (step === 3) renderS3();
+    }
+
+    document.getElementById('teacherModeToggle').addEventListener('change', (e) => {
+      appState.teacherMode = e.target.checked;
+      if (appState.teacherMode) {
+        // 老師模式：自動顯示下一步按鈕，並在 Step 2/3 可直接展示
+        document.getElementById('s1-next-btn').classList.remove('hidden');
+        if (appState.currentStep === 3 && appState.s3Stage < 2) {
+          appState.s3Stage = 2;
+          renderS3();
+        }
+      }
+    });
+
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      appState.step1Completed = false;
+      appState.step2Completed = false;
+      appState.temp = 20;
+      appState.altitude = 0;
+      document.getElementById('s1-temp-slider').value = 20;
+      document.getElementById('s1-alt-slider').value = 0;
+      updateStep1UI();
+
+      // 重置 Quiz 1
+      appState.quiz1Answers = [null, null, null, null];
+      for (let i = 0; i < 4; i++) {
+        const b = document.getElementById(`q1-btn-${i}`);
+        b.textContent = '？';
+        b.className = 'inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-white border-2 border-slate-300 text-slate-700 hover:border-sky-400 transition';
+      }
+      document.getElementById('q1-feedback').textContent = '完成 4 個空格後點擊「檢查答案」';
+      document.getElementById('q1-feedback').className = 'text-sm font-bold text-slate-500';
+      if (!appState.teacherMode) document.getElementById('s1-next-btn').classList.add('hidden');
+
+      // 重置 Step 2
+      appState.s2LeftIsWarm = true;
+      appState.s2StrongGradient = true;
+      appState.s2Revealed = false;
+      updateStep2GradButtons();
+      resetStep2UI();
+
+      // 重置 Step 3
+      appState.s3Scenario = 'breeze';
+      appState.s3Phase = 'A';
+      appState.s3Stage = 0;
+      renderS3();
+
+      goToStep(1);
+    });
+
+    // =========================================================================
+    // STEP 1：開放式虛線框 + 分子進出 + 彈簧磅秤物理模擬
+    // =========================================================================
+    const s1Canvas = document.getElementById('s1-canvas');
+    const s1Ctx = s1Canvas.getContext('2d');
+    let s1W = 500, s1H = 410;
+
+    // 72 顆空氣分子池（在開放空間中自由進出虛線框）
+    const S1_TOTAL_PARTICLES = 72;
+    const s1Particles = [];
+    let s1SmoothCompression = 0.5; // 0 (輕/彈起) ~ 1 (重/壓扁)
+    let s1SmoothAltOffset = 0;     // 平滑海拔抬升高度 (px)
+    let s1DisplayCount = 30;
+
+    function initS1Particles() {
+      s1Particles.length = 0;
+      for (let i = 0; i < S1_TOTAL_PARTICLES; i++) {
+        s1Particles.push({
+          x: 60 + Math.random() * Math.max(100, s1W - 120),
+          y: 90 + Math.random() * Math.max(100, s1H - 180),
+          vx: (Math.random() - 0.5) * 2,
+          vy: (Math.random() - 0.5) * 2,
+          r: 5.5 + (i % 3) * 0.4,
+          rank: i / S1_TOTAL_PARTICLES // 決定分子在膨脹時被擠出的優先順序
+        });
+      }
+    }
+
+    function resizeS1Canvas() {
+      const rect = s1Canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      s1W = rect.width;
+      s1H = rect.height;
+      s1Canvas.width = s1W * dpr;
+      s1Canvas.height = s1H * dpr;
+      s1Ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function setStep1Preset(tempVal, altVal) {
+      appState.temp = tempVal;
+      appState.altitude = altVal;
+      document.getElementById('s1-temp-slider').value = tempVal;
+      document.getElementById('s1-alt-slider').value = altVal;
+      updateStep1UI();
+    }
+
+    document.getElementById('s1-temp-slider').addEventListener('input', (e) => {
+      appState.temp = Number(e.target.value);
+      updateStep1UI();
+    });
+
+    document.getElementById('s1-alt-slider').addEventListener('input', (e) => {
+      appState.altitude = Number(e.target.value);
+      updateStep1UI();
+    });
+
+    function calcStep1Metrics() {
+      const t = appState.temp;
+      const alt = appState.altitude;
+      // 氣溫垂直遞減率：平均每上升 100m 下降 0.6°C
+      const localTemp = +(t - (alt / 100) * 0.6).toFixed(1);
+      // 氣壓隨高度呈指數遞減（0m ≈ 1013 hPa, 3000m ≈ 712 hPa），再疊加同高度氣溫影響
+      const baseAltHpa = 1013 * Math.exp(-alt / 8500);
+      const thermalDelta = (20 - t) * 0.8 * (1 - alt / 4500);
+      const hpa = Math.round(baseAltHpa + thermalDelta);
+      return { localTemp, hpa };
+    }
+
+    function updateStep1UI() {
+      const t = appState.temp;
+      const alt = appState.altitude;
+      const { localTemp, hpa } = calcStep1Metrics();
+
+      document.getElementById('s1-temp-display').textContent = `${localTemp}°C`;
+      document.getElementById('s1-alt-display').textContent = `${alt} m`;
+      document.getElementById('s1-temp-sub').classList.toggle('hidden', alt === 0);
+      if (alt > 0) {
+        document.getElementById('s1-temp-sub').textContent = `每升100m降0.6°C（平地 ${t}°C）`;
+      }
+      document.getElementById('s1-hpa-mini').textContent = hpa;
+
+      const sky = document.getElementById('s1-sky-bg');
+      const sunEl = document.getElementById('s1-weather-sun');
+      const cloudEl = document.getElementById('s1-weather-cloud');
+      const normEl = document.getElementById('s1-weather-normal');
+      const badge = document.getElementById('s1-pressure-badge');
+      const pLabel = document.getElementById('s1-pressure-label');
+      const card = document.getElementById('s1-status-card');
+      const title = document.getElementById('s1-status-title');
+      const pill = document.getElementById('s1-status-pill');
+      const desc = document.getElementById('s1-status-desc');
+      const springTxt = document.getElementById('s1-spring-text');
+      const flowTxt = document.getElementById('s1-flow-text');
+      const densityTag = document.getElementById('s1-density-tag');
+
+      const expL = document.getElementById('s1-expand-hint');
+      const expR = document.getElementById('s1-expand-hint-r');
+      const conL = document.getElementById('s1-contract-hint');
+      const conR = document.getElementById('s1-contract-hint-r');
+
+      if (alt >= 1000) {
+        // 高海拔模式：重點呈現「空氣柱變短 → 氣壓大幅降低」
+        sky.style.background = 'linear-gradient(180deg, #3b82f6 0%, #bfdbfe 65%, #e2e8f0 100%)';
+        sunEl.classList.add('hidden'); sunEl.classList.remove('flex');
+        cloudEl.classList.add('hidden'); cloudEl.classList.remove('flex');
+        normEl.classList.remove('hidden');
+        normEl.querySelector('span').textContent = `⛰️ 高海拔（${alt}m）：空氣柱變短、空氣稀薄`;
+        expL.classList.add('hidden'); expR.classList.add('hidden');
+        conL.classList.add('hidden'); conR.classList.add('hidden');
+
+        badge.textContent = '低';
+        badge.className = 'w-14 h-14 rounded-full bg-purple-50 border-4 border-purple-500 text-purple-600 shadow-md flex items-center justify-center text-2xl font-black transition-all duration-300 scale-105';
+        pLabel.textContent = `${hpa} hPa`;
+        pLabel.className = 'mt-1 text-xs font-bold text-purple-700 bg-white/95 px-2 py-0.5 rounded-full shadow-sm';
+
+        card.className = 'bg-purple-50/75 rounded-3xl shadow-sm border-2 border-purple-200 p-5 flex-1 flex flex-col justify-center space-y-3 transition-colors duration-300';
+        title.textContent = `高海拔空氣（海拔 ${alt} m）`;
+        title.className = 'text-lg font-black text-purple-700';
+        pill.textContent = '高度 ↑ 氣壓 ↓';
+        pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700';
+        desc.innerHTML = `雖然高山氣溫較冷（<strong>${localTemp}°C</strong>），但因海拔升高，上方<strong>空氣柱變短、空氣稀薄</strong>，重量大幅減輕！<br><span class="text-xs font-bold text-purple-700">💡 地理考點：比較「冷高壓／暖低壓」必須在相同海拔下！</span>`;
+        springTxt.textContent = '大幅彈起（空氣柱短）';
+        springTxt.className = 'text-sm font-bold text-purple-700 mt-0.5';
+        flowTxt.textContent = `氣壓僅 ${hpa} hPa`;
+        flowTxt.className = 'text-sm font-bold text-purple-700 mt-0.5';
+        densityTag.textContent = '高空空氣稀薄';
+        densityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 bg-purple-100 text-purple-700';
+      } else if (t >= 26) {
+        // 暖空氣
+        normEl.querySelector('span').textContent = '常溫平衡狀態（基準 1013 hPa）';
+        sky.style.background = 'linear-gradient(180deg, #cbd5e1 0%, #fee2e2 65%, #e2e8f0 100%)';
+        sunEl.classList.add('hidden'); sunEl.classList.remove('flex');
+        cloudEl.classList.remove('hidden'); cloudEl.classList.add('flex');
+        normEl.classList.add('hidden');
+        expL.classList.remove('hidden'); expR.classList.remove('hidden');
+        conL.classList.add('hidden'); conR.classList.add('hidden');
+
+        badge.textContent = 'L';
+        badge.className = 'w-14 h-14 rounded-full bg-red-50 border-4 border-red-500 text-red-600 shadow-md flex items-center justify-center text-3xl font-black transition-all duration-300 scale-105';
+        pLabel.textContent = '低氣壓';
+        pLabel.className = 'mt-1 text-xs font-bold text-red-600 bg-white/90 px-2 py-0.5 rounded-full shadow-sm';
+
+        card.className = 'bg-red-50/70 rounded-3xl shadow-sm border-2 border-red-200 p-5 flex-1 flex flex-col justify-center space-y-3 transition-colors duration-300';
+        title.textContent = '暖空氣（空氣膨脹）';
+        title.className = 'text-lg font-black text-red-600';
+        pill.textContent = '形成低氣壓 L';
+        pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700';
+        desc.innerHTML = '氣溫升高 → 分子劇烈散開，<strong>多餘分子被擠出虛線框</strong> → 框內顆數變少（密度小）→ 空氣柱變輕！';
+        springTxt.textContent = '向上彈起（變輕）';
+        springTxt.className = 'text-sm font-bold text-red-600 mt-0.5';
+        flowTxt.textContent = '氣流上升・多陰雨';
+        flowTxt.className = 'text-sm font-bold text-red-600 mt-0.5';
+        densityTag.textContent = '密度小（稀疏）';
+        densityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 bg-red-100 text-red-700';
+      } else if (t <= 14) {
+        // 冷空氣
+        normEl.querySelector('span').textContent = '常溫平衡狀態（基準 1013 hPa）';
+        sky.style.background = 'linear-gradient(180deg, #bae6fd 0%, #eff6ff 70%, #dbeafe 100%)';
+        sunEl.classList.remove('hidden'); sunEl.classList.add('flex');
+        cloudEl.classList.add('hidden'); cloudEl.classList.remove('flex');
+        normEl.classList.add('hidden');
+        expL.classList.add('hidden'); expR.classList.add('hidden');
+        conL.classList.remove('hidden'); conR.classList.remove('hidden');
+
+        badge.textContent = 'H';
+        badge.className = 'w-14 h-14 rounded-full bg-blue-50 border-4 border-blue-600 text-blue-600 shadow-md flex items-center justify-center text-3xl font-black transition-all duration-300 scale-105';
+        pLabel.textContent = '高氣壓';
+        pLabel.className = 'mt-1 text-xs font-bold text-blue-600 bg-white/90 px-2 py-0.5 rounded-full shadow-sm';
+
+        card.className = 'bg-blue-50/70 rounded-3xl shadow-sm border-2 border-blue-200 p-5 flex-1 flex flex-col justify-center space-y-3 transition-colors duration-300';
+        title.textContent = '冷空氣（空氣收縮）';
+        title.className = 'text-lg font-black text-blue-600';
+        pill.textContent = '形成高氣壓 H';
+        pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700';
+        desc.innerHTML = '氣溫降低 → 分子收縮沉降，<strong>外圍分子補進虛線框</strong>並堆積在底部 → 框內顆數變多（密度大）→ 空氣柱變重！';
+        springTxt.textContent = '明顯被壓扁（變重）';
+        springTxt.className = 'text-sm font-bold text-blue-600 mt-0.5';
+        flowTxt.textContent = '氣流下沉・多晴朗';
+        flowTxt.className = 'text-sm font-bold text-blue-600 mt-0.5';
+        densityTag.textContent = '密度大（擁擠）';
+        densityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 bg-blue-100 text-blue-700';
+      } else {
+        // 常溫
+        normEl.querySelector('span').textContent = alt > 0 ? `海拔 ${alt}m（氣壓略降為 ${hpa} hPa）` : '常溫平衡狀態（基準 1013 hPa）';
+        sky.style.background = 'linear-gradient(180deg, #e0f2fe 0%, #f8fafc 75%, #e2e8f0 100%)';
+        sunEl.classList.add('hidden'); sunEl.classList.remove('flex');
+        cloudEl.classList.add('hidden'); cloudEl.classList.remove('flex');
+        normEl.classList.remove('hidden');
+        expL.classList.add('hidden'); expR.classList.add('hidden');
+        conL.classList.add('hidden'); conR.classList.add('hidden');
+
+        badge.textContent = '-';
+        badge.className = 'w-14 h-14 rounded-full bg-white border-4 border-slate-300 text-slate-400 shadow-md flex items-center justify-center text-3xl font-black transition-all duration-300';
+        pLabel.textContent = '氣壓平衡';
+        pLabel.className = 'mt-1 text-xs font-bold text-slate-500 bg-white/85 px-2 py-0.5 rounded-full shadow-sm';
+
+        card.className = 'bg-white rounded-3xl shadow-sm border-2 border-slate-200 p-5 flex-1 flex flex-col justify-center space-y-3 transition-colors duration-300';
+        title.textContent = '常溫空氣';
+        title.className = 'text-lg font-black text-slate-700';
+        pill.textContent = '氣壓平衡';
+        pill.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
+        desc.innerHTML = '試著把滑桿拉到<strong>最左邊（冷）</strong>或<strong>最右邊（熱）</strong>，觀察虛線框內分子的進出與彈簧磅秤的變化！';
+        springTxt.textContent = '高度適中';
+        springTxt.className = 'text-sm font-bold text-slate-700 mt-0.5';
+        flowTxt.textContent = '平靜穩定';
+        flowTxt.className = 'text-sm font-bold text-slate-700 mt-0.5';
+        densityTag.textContent = '密度適中';
+        densityTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full inline-block mt-0.5 bg-slate-100 text-slate-600';
+      }
+    }
+
+    function drawStep1Frame() {
+      if (appState.currentStep !== 1) return;
+      s1Ctx.clearRect(0, 0, s1W, s1H);
+
+      // 正規化溫度：0 (5°C 最冷) ~ 1 (35°C 最熱)
+      const normT = (appState.temp - 5) / 30;
+      const normAlt = appState.altitude / 3000; // 0 ~ 1
+      const { hpa } = calcStep1Metrics();
+
+      // 目標海拔抬升像素（最高抬升 135px，使空氣柱明顯變短）
+      const targetAltOffset = normAlt * 135;
+      s1SmoothAltOffset += (targetAltOffset - s1SmoothAltOffset) * 0.1;
+
+      // 目標壓縮量：高度越高壓縮越少（重量大幅減輕）
+      const flatComp = 0.92 - normT * 0.80;
+      const targetComp = Math.max(0.06, flatComp * (1 - normAlt * 0.85));
+      s1SmoothCompression += (targetComp - s1SmoothCompression) * 0.08;
+
+      // 單位空間「虛線框」幾何位置
+      const boxW = Math.min(185, s1W * 0.44);
+      const boxX = (s1W - boxW) / 2;
+      const boxTop = 76;
+      // 磅秤底座會隨著海拔升高而往上抬升！
+      const scaleBaseY = s1H - 42 - s1SmoothAltOffset;
+      // 彈簧最大高度 56px，最小高度 16px
+      const springH = 56 - s1SmoothCompression * 38;
+      const plateY = scaleBaseY - springH; // 秤盤位置（也是虛線框的底線）
+      const boxH = Math.max(40, plateY - boxTop);
+
+      // 0. 若有海拔抬升，繪製下方的山脈地形剖面
+      if (s1SmoothAltOffset > 2) {
+        const groundY = scaleBaseY + 30;
+        s1Ctx.save();
+        const mGrad = s1Ctx.createLinearGradient(0, groundY, 0, s1H);
+        mGrad.addColorStop(0, '#15803d');
+        mGrad.addColorStop(0.45, '#166534');
+        mGrad.addColorStop(1, '#78350f');
+        s1Ctx.fillStyle = mGrad;
+        s1Ctx.beginPath();
+        s1Ctx.moveTo(0, s1H);
+        s1Ctx.lineTo(0, groundY + 45);
+        s1Ctx.quadraticCurveTo(boxX * 0.6, groundY + 12, boxX - 24, groundY);
+        s1Ctx.lineTo(boxX + boxW + 24, groundY);
+        s1Ctx.quadraticCurveTo(s1W - boxX * 0.6, groundY + 12, s1W, groundY + 45);
+        s1Ctx.lineTo(s1W, s1H);
+        s1Ctx.closePath();
+        s1Ctx.fill();
+
+        // 山脈海拔標示
+        s1Ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        s1Ctx.font = 'bold 13px Noto Sans TC, sans-serif';
+        s1Ctx.textAlign = 'center';
+        s1Ctx.fillText(`⛰️ 海拔高度：${appState.altitude} 公尺`, s1W / 2, Math.min(s1H - 12, groundY + 26));
+        s1Ctx.restore();
+      }
+
+      // 1. 畫虛線框背景與開放邊界
+      s1Ctx.save();
+      s1Ctx.fillStyle = normAlt >= 0.3 ? 'rgba(243, 232, 255, 0.35)' : normT > 0.65 ? 'rgba(254, 226, 226, 0.32)' : normT < 0.35 ? 'rgba(219, 234, 254, 0.38)' : 'rgba(255, 255, 255, 0.45)';
+      s1Ctx.fillRect(boxX, boxTop, boxW, boxH);
+
+      // 開放虛線框（左右與上方虛線）
+      s1Ctx.strokeStyle = normAlt >= 0.3 ? '#9333ea' : normT > 0.65 ? '#ef4444' : normT < 0.35 ? '#2563eb' : '#64748b';
+      s1Ctx.lineWidth = 2.5;
+      s1Ctx.setLineDash([8, 6]);
+      s1Ctx.beginPath();
+      s1Ctx.moveTo(boxX, plateY);
+      s1Ctx.lineTo(boxX, boxTop);
+      s1Ctx.lineTo(boxX + boxW, boxTop);
+      s1Ctx.lineTo(boxX + boxW, plateY);
+      s1Ctx.stroke();
+      s1Ctx.setLineDash([]);
+
+      // 左側空氣柱長度標尺（高度變化時讓「空氣柱變短」超有感）
+      const rulerX = boxX - 16;
+      s1Ctx.strokeStyle = normAlt >= 0.3 ? '#7e22ce' : '#94a3b8';
+      s1Ctx.lineWidth = 2;
+      s1Ctx.beginPath();
+      s1Ctx.moveTo(rulerX - 4, boxTop);
+      s1Ctx.lineTo(rulerX + 4, boxTop);
+      s1Ctx.moveTo(rulerX, boxTop);
+      s1Ctx.lineTo(rulerX, plateY);
+      s1Ctx.moveTo(rulerX - 4, plateY);
+      s1Ctx.lineTo(rulerX + 4, plateY);
+      s1Ctx.stroke();
+      if (normAlt >= 0.3) {
+        s1Ctx.fillStyle = '#7e22ce';
+        s1Ctx.font = 'bold 11px Noto Sans TC, sans-serif';
+        s1Ctx.textAlign = 'right';
+        s1Ctx.fillText('空氣柱', rulerX - 6, boxTop + boxH / 2 - 4);
+        s1Ctx.fillText('變短！', rulerX - 6, boxTop + boxH / 2 + 10);
+      }
+      s1Ctx.restore();
+
+      // 2. 畫垂直氣流大背景箭頭（僅在平地冷暖對比時顯示）
+      if (normAlt < 0.3 && (normT > 0.65 || normT < 0.35)) {
+        const isHot = normT > 0.65;
+        s1Ctx.save();
+        s1Ctx.strokeStyle = isHot ? 'rgba(239, 68, 68, 0.25)' : 'rgba(37, 99, 235, 0.25)';
+        s1Ctx.fillStyle = isHot ? 'rgba(239, 68, 68, 0.25)' : 'rgba(37, 99, 235, 0.25)';
+        s1Ctx.lineWidth = 10;
+        s1Ctx.lineCap = 'round';
+        const cx = s1W / 2;
+        const y1 = isHot ? plateY - 35 : boxTop + 25;
+        const y2 = isHot ? boxTop + 25 : plateY - 35;
+        s1Ctx.beginPath();
+        s1Ctx.moveTo(cx, y1);
+        s1Ctx.lineTo(cx, y2);
+        s1Ctx.stroke();
+        // 箭頭尖端
+        s1Ctx.beginPath();
+        if (isHot) {
+          s1Ctx.moveTo(cx, y2 - 14);
+          s1Ctx.lineTo(cx - 16, y2 + 6);
+          s1Ctx.lineTo(cx + 16, y2 + 6);
+        } else {
+          s1Ctx.moveTo(cx, y2 + 14);
+          s1Ctx.lineTo(cx - 16, y2 - 6);
+          s1Ctx.lineTo(cx + 16, y2 - 6);
+        }
+        s1Ctx.closePath();
+        s1Ctx.fill();
+        s1Ctx.restore();
+      }
+
+      // 3. 更新並繪製空氣分子（讓超額分子真的被擠出虛線框、降溫時被吸回框內堆積！）
+      // 目標留框比例：平地最冷 0.78 (~56顆) -> 最熱 0.22 (~16顆)；隨海拔升高空氣柱變短且變稀薄
+      const flatKeepRatio = 0.78 - normT * 0.56;
+      const keepRatio = Math.max(0.14, flatKeepRatio * (1 - normAlt * 0.68));
+      const speedScale = 0.45 + normT * 2.1 * (1 - normAlt * 0.4);
+      const gravity = (0.16 - normT * 0.17) * (1 - normAlt * 0.5);
+
+      let countInside = 0;
+
+      for (let i = 0; i < s1Particles.length; i++) {
+        const p = s1Particles[i];
+        const shouldStayIn = p.rank < keepRatio;
+
+        // 熱擾動
+        p.vx += (Math.random() - 0.5) * (0.2 + normT * 0.65);
+        p.vy += (Math.random() - 0.5) * (0.2 + normT * 0.65) + gravity;
+
+        // 引導力：根據溫度決定這顆分子是被「擠出去」還是「補進來」
+        const cx = s1W / 2;
+        if (shouldStayIn) {
+          // 應該在框內：若在框外則平順拉回框內
+          if (p.x < boxX + p.r) p.vx += 0.38;
+          if (p.x > boxX + boxW - p.r) p.vx -= 0.38;
+          if (p.y < boxTop + p.r) p.vy += 0.35;
+          // 框內輕微阻尼避免過快飛出
+          if (p.x > boxX && p.x < boxX + boxW && p.y > boxTop && p.y < plateY) {
+            if (p.x - p.r < boxX + 4 && p.vx < 0) p.vx *= -0.6;
+            if (p.x + p.r > boxX + boxW - 4 && p.vx > 0) p.vx *= -0.6;
+          }
+        } else {
+          // 應該被擠出框外！如果還在框內，給一個明顯往外推的膨脹力
+          if (p.x > boxX - 8 && p.x < boxX + boxW + 8 && p.y > boxTop - 8) {
+            const pushDir = p.x < cx ? -1 : 1;
+            p.vx += pushDir * 0.42;
+            p.vy -= 0.12;
+          } else {
+            // 在框外緩慢漂浮，不飛出畫布邊界
+            if (p.x < 12) p.vx += 0.4;
+            if (p.x > s1W - 12) p.vx -= 0.4;
+            if (p.y < 40) p.vy += 0.3;
+          }
+        }
+
+        // 限制最大速度
+        const maxV = 1.6 + normT * 3.4;
+        const vMag = Math.hypot(p.vx, p.vy);
+        if (vMag > maxV) {
+          p.vx = (p.vx / vMag) * maxV;
+          p.vy = (p.vy / vMag) * maxV;
+        }
+
+        p.x += p.vx * speedScale * 0.7;
+        p.y += p.vy * speedScale * 0.7;
+
+        // 邊界碰撞（秤盤地板 & 畫布四周）
+        if (p.y + p.r > plateY) {
+          p.y = plateY - p.r;
+          p.vy *= -(0.3 + normT * 0.5);
+          p.vx *= 0.88;
+        }
+        if (p.y - p.r < 20) {
+          p.y = 20 + p.r;
+          p.vy = Math.abs(p.vy) * 0.6;
+        }
+        if (p.x < p.r + 4) { p.x = p.r + 4; p.vx = Math.abs(p.vx); }
+        if (p.x > s1W - p.r - 4) { p.x = s1W - p.r - 4; p.vx = -Math.abs(p.vx); }
+
+        // 分子間簡單排斥，防止完全重疊（尤其冷空氣在底部堆疊時）
+        for (let j = i + 1; j < s1Particles.length; j++) {
+          const o = s1Particles[j];
+          const dx = o.x - p.x;
+          const dy = o.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = p.r + o.r + 1;
+          if (dist > 0 && dist < minD) {
+            const overlap = (minD - dist) * 0.35;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.x -= nx * overlap;
+            p.y -= ny * overlap;
+            o.x += nx * overlap;
+            o.y += ny * overlap;
+          }
+        }
+
+        // 判斷是否在虛線框內
+        const isInside = p.x >= boxX && p.x <= boxX + boxW && p.y >= boxTop && p.y <= plateY + 2;
+        if (isInside) countInside++;
+
+        // 繪製分子球（框內飽和鮮明，框外半透明淡化）
+        const baseColor = normAlt >= 0.3 ? [147, 51, 234] : normT > 0.65 ? [239, 68, 68] : normT < 0.35 ? [37, 99, 235] : [71, 85, 105];
+        const alpha = isInside ? 0.92 : 0.22;
+
+        s1Ctx.beginPath();
+        const grad = s1Ctx.createRadialGradient(p.x - 2, p.y - 2, 1, p.x, p.y, p.r);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+        grad.addColorStop(1, `rgba(${baseColor[0]}, ${baseColor[1]}, ${baseColor[2]}, ${alpha})`);
+        s1Ctx.fillStyle = grad;
+        s1Ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        s1Ctx.fill();
+      }
+
+      // 平滑更新數字計數器
+      s1DisplayCount += (countInside - s1DisplayCount) * 0.15;
+      document.getElementById('s1-particle-count').textContent = Math.round(s1DisplayCount);
+
+      // 4. 繪製底部實體「彈簧磅秤」
+      const cx = s1W / 2;
+      // 彈簧鋸齒線
+      s1Ctx.save();
+      s1Ctx.strokeStyle = '#475569';
+      s1Ctx.lineWidth = 4;
+      s1Ctx.lineJoin = 'round';
+      s1Ctx.beginPath();
+      const coils = 5;
+      const springW = 28;
+      s1Ctx.moveTo(cx, plateY + 6);
+      for (let c = 0; c < coils; c++) {
+        const yMid1 = plateY + 6 + ((c + 0.25) / coils) * (springH - 8);
+        const yMid2 = plateY + 6 + ((c + 0.75) / coils) * (springH - 8);
+        s1Ctx.lineTo(cx - springW, yMid1);
+        s1Ctx.lineTo(cx + springW, yMid2);
+      }
+      s1Ctx.lineTo(cx, scaleBaseY);
+      s1Ctx.stroke();
+
+      // 秤盤（跟著彈簧上下移動！）
+      s1Ctx.fillStyle = '#334155';
+      s1Ctx.beginPath();
+      s1Ctx.roundRect(boxX - 10, plateY, boxW + 20, 10, 5);
+      s1Ctx.fill();
+
+      // 磅秤底座
+      const baseW = boxW + 44;
+      s1Ctx.fillStyle = '#1e293b';
+      s1Ctx.beginPath();
+      s1Ctx.roundRect(cx - baseW / 2, scaleBaseY, baseW, 34, 10);
+      s1Ctx.fill();
+
+      // 磅秤數位螢幕
+      s1Ctx.fillStyle = '#0f172a';
+      s1Ctx.beginPath();
+      s1Ctx.roundRect(cx - 64, scaleBaseY + 5, 128, 24, 6);
+      s1Ctx.fill();
+
+      s1Ctx.fillStyle = normAlt >= 0.3 ? '#d8b4fe' : normT > 0.65 ? '#fca5a5' : normT < 0.35 ? '#93c5fd' : '#e2e8f0';
+      s1Ctx.font = 'bold 14px Inter, monospace';
+      s1Ctx.textAlign = 'center';
+      s1Ctx.fillText(`氣壓 ${hpa} hPa`, cx, scaleBaseY + 22);
+      s1Ctx.restore();
+    }
+
+    // Step 1 小檢核邏輯
+    const quiz1Options = [
+      ['大', '小'],
+      ['重', '輕'],
+      ['高氣壓 H', '低氣壓 L'],
+      ['晴朗', '陰雨']
+    ];
+    const quiz1Correct = [1, 1, 1, 1]; // 小、輕、低氣壓 L、陰雨
+
+    function cycleQuiz1(idx) {
+      const cur = appState.quiz1Answers[idx];
+      const next = cur === null ? 0 : (cur + 1) % 2;
+      appState.quiz1Answers[idx] = next;
+      const btn = document.getElementById(`q1-btn-${idx}`);
+      btn.textContent = quiz1Options[idx][next];
+      btn.className = 'inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-sky-50 border-2 border-sky-400 text-sky-800 transition';
+    }
+
+    function checkQuiz1() {
+      const fb = document.getElementById('q1-feedback');
+      if (appState.quiz1Answers.includes(null)) {
+        fb.textContent = '請先點選完所有 4 個空格喔！';
+        fb.className = 'text-sm font-bold text-amber-600';
+        return;
+      }
+      let allRight = true;
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById(`q1-btn-${i}`);
+        if (appState.quiz1Answers[i] === quiz1Correct[i]) {
+          btn.className = 'inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-emerald-100 border-2 border-emerald-500 text-emerald-800 transition';
+        } else {
+          btn.className = 'inline-block mx-1 px-3 py-0.5 rounded-lg font-bold bg-red-100 border-2 border-red-400 text-red-700 animate-shake transition';
+          allRight = false;
+        }
+      }
+      if (allRight) {
+        appState.step1Completed = true;
+        fb.textContent = '🎉 完全正確！你已經掌握氣溫與氣壓的核心關係了！';
+        fb.className = 'text-sm font-bold text-emerald-600';
+        document.getElementById('s1-next-btn').classList.remove('hidden');
+        updateNavUI();
+      } else {
+        fb.textContent = '有幾個空格不太對，試著把溫度滑桿拉到最右邊（暖空氣）再觀察看看！';
+        fb.className = 'text-sm font-bold text-red-600';
+      }
+    }
+
+    // =========================================================================
+    // STEP 2：雙柱對照與抽隔板環流模擬（真實粒子跨界對流 + 風向袋 + 小風車）
+    // =========================================================================
+    const s2Canvas = document.getElementById('s2-canvas');
+    const s2Ctx = s2Canvas.getContext('2d');
+    let s2W = 600, s2H = 380;
+    const s2Particles = [];
+    let s2FlowOffset = 0;
+    let s2WindmillAngle = 0;
+    let s2SockWave = 0;
+
+    function initS2Particles() {
+      s2Particles.length = 0;
+      const total = 64;
+      for (let i = 0; i < total; i++) {
+        // 初始：暖側較稀疏(18顆)，冷側較擁擠(46顆)
+        const isWarmSide = i < 18;
+        const leftWarm = appState.s2LeftIsWarm;
+        const onLeft = (isWarmSide && leftWarm) || (!isWarmSide && !leftWarm);
+        s2Particles.push({
+          nx: onLeft ? (0.04 + Math.random() * 0.42) : (0.54 + Math.random() * 0.42),
+          ny: isWarmSide ? (0.12 + Math.random() * 0.78) : (0.48 + Math.random() * 0.46),
+          vx: (Math.random() - 0.5) * 0.004,
+          vy: (Math.random() - 0.5) * 0.004,
+          tempVal: isWarmSide ? 1 : 0, // 0=藍冷, 1=紅暖
+          r: 5.2
+        });
+      }
+    }
+
+    function resizeS2Canvas() {
+      const rect = s2Canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      s2W = rect.width;
+      s2H = rect.height;
+      s2Canvas.width = s2W * dpr;
+      s2Canvas.height = s2H * dpr;
+      s2Ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updateStep2GradButtons() {
+      const strong = appState.s2StrongGradient;
+      document.getElementById('s2-grad-weak').className = !strong
+        ? 'px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white'
+        : 'px-2.5 py-1 rounded-lg transition text-slate-500 hover:text-indigo-700';
+      document.getElementById('s2-grad-strong').className = strong
+        ? 'px-2.5 py-1 rounded-lg transition bg-indigo-600 text-white'
+        : 'px-2.5 py-1 rounded-lg transition text-slate-500 hover:text-indigo-700';
+    }
+
+    function setStep2Gradient(isStrong) {
+      appState.s2StrongGradient = isStrong;
+      updateStep2GradButtons();
+    }
+
+    function resetStep2UI() {
+      const div = document.getElementById('s2-divider');
+      div.style.transform = 'translate(-50%, 0%)';
+      document.getElementById('s2-predict-box').classList.remove('hidden');
+      document.getElementById('s2-result-card').classList.add('hidden');
+      document.getElementById('s2-feedback').textContent = '';
+      initS2Particles();
+    }
+
+    function swapStep2Sides() {
+      appState.s2LeftIsWarm = !appState.s2LeftIsWarm;
+      appState.s2Revealed = false;
+      resetStep2UI();
+    }
+
+    function predictWind(choice) {
+      // 風由 H(冷) 吹向 L(暖)
+      const correctDir = appState.s2LeftIsWarm ? 'right-to-left' : 'left-to-right';
+      const fb = document.getElementById('s2-feedback');
+
+      if (choice === correctDir || appState.teacherMode) {
+        appState.s2Revealed = true;
+        appState.step2Completed = true;
+        // 抽出隔板
+        document.getElementById('s2-divider').style.transform = 'translate(-50%, -115%)';
+        document.getElementById('s2-predict-box').classList.add('hidden');
+        document.getElementById('s2-result-card').classList.remove('hidden');
+        updateNavUI();
+      } else {
+        fb.textContent = '💡 再想一下：哪一邊是高氣壓（H，分子比較擁擠）？空氣會從「擠的地方」流向「空的地方」喔！';
+        fb.className = 'text-sm font-bold text-red-600 animate-shake';
+      }
+    }
+
+    function drawWindsockAndMill(ctx, cx, floorY, windDir, strength) {
+      // windDir: 0(無風), -1(向左吹), +1(向右吹); strength: 0.5(微風) | 1.0(強風)
+      ctx.save();
+
+      // 1. 小風車（放在中央略偏側邊）
+      const millX = cx - windDir * 36 + (windDir === 0 ? -32 : 0);
+      const millTopY = floorY - 56;
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(millX, floorY);
+      ctx.lineTo(millX, millTopY);
+      ctx.stroke();
+
+      // 葉片旋轉
+      ctx.save();
+      ctx.translate(millX, millTopY);
+      ctx.rotate(s2WindmillAngle);
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-4, -22);
+        ctx.lineTo(4, -22);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. 風向袋（最直觀顯示風向與風力！）
+      const poleX = cx + (windDir === 0 ? 32 : windDir * 12);
+      const poleTopY = floorY - 64;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(poleX, floorY);
+      ctx.lineTo(poleX, poleTopY);
+      ctx.stroke();
+
+      // 繪製橘白條紋風向袋
+      ctx.save();
+      ctx.translate(poleX, poleTopY + 4);
+      const flutter = Math.sin(s2SockWave) * (strength > 0.7 ? 0.08 : 0.05);
+      let angle = Math.PI / 2; // 無風垂直垂下
+      if (windDir === 1) {
+        angle = (strength > 0.7 ? 0.06 : 0.42) + flutter;
+      } else if (windDir === -1) {
+        angle = Math.PI - (strength > 0.7 ? 0.06 : 0.42) - flutter;
+      }
+      ctx.rotate(angle);
+
+      const sockLen = windDir === 0 ? 34 : (strength > 0.7 ? 48 : 40);
+      const segs = 4;
+      for (let s = 0; s < segs; s++) {
+        const x1 = (s / segs) * sockLen;
+        const x2 = ((s + 1) / segs) * sockLen;
+        const w1 = 8 - s * 1.3;
+        const w2 = 8 - (s + 1) * 1.3;
+        ctx.fillStyle = s % 2 === 0 ? '#f97316' : '#ffffff';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x1, -w1);
+        ctx.lineTo(x2, -w2);
+        ctx.lineTo(x2, w2);
+        ctx.lineTo(x1, w1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawStep2Frame() {
+      if (appState.currentStep !== 2) return;
+      s2Ctx.clearRect(0, 0, s2W, s2H);
+
+      const strong = appState.s2StrongGradient;
+      const flowSpeed = strong ? 2.2 : 1.05;
+      s2FlowOffset = (s2FlowOffset + flowSpeed) % 24;
+      if (appState.s2Revealed) {
+        s2WindmillAngle += strong ? 0.16 : 0.06;
+        s2SockWave += strong ? 0.25 : 0.12;
+      }
+
+      const halfW = s2W / 2;
+      const floorY = s2H - 54;
+      const leftWarm = appState.s2LeftIsWarm;
+
+      // 氣壓數值顯示
+      const warmHpa = strong ? 998 : 1008;
+      const coldHpa = strong ? 1028 : 1018;
+
+      // 左右背景色
+      s2Ctx.fillStyle = leftWarm ? 'rgba(254, 226, 226, 0.45)' : 'rgba(219, 234, 254, 0.5)';
+      s2Ctx.fillRect(0, 0, halfW, floorY);
+      s2Ctx.fillStyle = leftWarm ? 'rgba(219, 234, 254, 0.5)' : 'rgba(254, 226, 226, 0.45)';
+      s2Ctx.fillRect(halfW, 0, halfW, floorY);
+
+      // 頂部兩側 hPa 氣壓差標示
+      const drawTopBadge = (cx, isWarm) => {
+        s2Ctx.save();
+        s2Ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        s2Ctx.beginPath();
+        s2Ctx.roundRect(cx - 68, 10, 136, 26, 13);
+        s2Ctx.fill();
+        s2Ctx.fillStyle = isWarm ? '#dc2626' : '#2563eb';
+        s2Ctx.font = 'bold 12px Noto Sans TC, Inter, sans-serif';
+        s2Ctx.textAlign = 'center';
+        s2Ctx.fillText(isWarm ? `🔥 暖・低壓 ${warmHpa} hPa` : `❄️ 冷・高壓 ${coldHpa} hPa`, cx, 27);
+        s2Ctx.restore();
+      };
+      drawTopBadge(halfW * 0.5, leftWarm);
+      drawTopBadge(halfW * 1.5, !leftWarm);
+
+      // 地面條
+      s2Ctx.fillStyle = '#334155';
+      s2Ctx.fillRect(0, floorY, s2W, 54);
+
+      // 左右標籤（暖/冷 & L/H）
+      const drawSideLabel = (cx, isWarm) => {
+        s2Ctx.fillStyle = isWarm ? '#ef4444' : '#2563eb';
+        s2Ctx.beginPath();
+        s2Ctx.arc(cx, floorY + 27, 18, 0, Math.PI * 2);
+        s2Ctx.fill();
+        s2Ctx.fillStyle = '#ffffff';
+        s2Ctx.font = '900 20px Inter, sans-serif';
+        s2Ctx.textAlign = 'center';
+        s2Ctx.fillText(isWarm ? 'L' : 'H', cx, floorY + 34);
+
+        if (s2W >= 480) {
+          s2Ctx.fillStyle = '#f8fafc';
+          s2Ctx.font = 'bold 13px Noto Sans TC, sans-serif';
+          s2Ctx.fillText(isWarm ? '暖空氣（輕・低壓）' : '冷空氣（重・高壓）', cx + (cx < halfW ? -92 : 92), floorY + 32);
+        }
+      };
+      drawSideLabel(s2W < 480 ? halfW * 0.5 : halfW * 0.58, leftWarm);
+      drawSideLabel(s2W < 480 ? halfW * 1.5 : halfW * 1.42, !leftWarm);
+
+      // 繪製地面中央的「風向袋 & 小風車」
+      const windDir = appState.s2Revealed ? (leftWarm ? -1 : 1) : 0;
+      drawWindsockAndMill(s2Ctx, halfW, floorY, windDir, strong ? 1.0 : 0.5);
+
+      // 真實對流粒子動畫
+      const speedMul = strong ? 1.0 : 0.48;
+      for (const p of s2Particles) {
+        if (!appState.s2Revealed) {
+          // 隔板未抽出：各自在左右活動
+          const isLeft = p.nx < 0.5;
+          const isWarm = (isLeft && leftWarm) || (!isLeft && !leftWarm);
+          p.vx += (Math.random() - 0.5) * (isWarm ? 0.0022 : 0.0008);
+          p.vy += (Math.random() - 0.5) * (isWarm ? 0.0022 : 0.0008) + (isWarm ? -0.0003 : 0.0009);
+          p.vx *= 0.96; p.vy *= 0.96;
+          p.nx += p.vx;
+          p.ny += p.vy;
+
+          const minNx = isLeft ? 0.03 : 0.54;
+          const maxNx = isLeft ? 0.46 : 0.97;
+          if (p.nx < minNx) { p.nx = minNx; p.vx = Math.abs(p.vx); }
+          if (p.nx > maxNx) { p.nx = maxNx; p.vx = -Math.abs(p.vx); }
+          if (p.ny < 0.14) { p.ny = 0.14; p.vy = Math.abs(p.vy); }
+          if (p.ny > 0.94) { p.ny = 0.94; p.vy = -Math.abs(p.vy) * 0.5; }
+          p.tempVal = isWarm ? 1 : 0;
+        } else {
+          // 隔板已抽出：進入真實的 2D 熱力環流場（分子真正跨過中線，並隨受熱/冷卻變色！）
+          // 方向：如果左邊暖(leftWarm=true)，近地面向左吹(dir=-1)，左上升，高空向右，右下沉
+          const dir = leftWarm ? -1 : 1; // 近地面風向
+          const cx = p.nx - 0.5;
+          const cy = p.ny - 0.54;
+
+          // 環流切線向量（依 dir 決定順時針或逆時針）
+          // dir = -1 (左暖右冷) -> 順時針循環；dir = +1 (左冷右暖) -> 逆時針循環
+          let targetVx = 0;
+          let targetVy = 0;
+          if (p.ny > 0.58) {
+            // 近地面：強烈水平吹向低壓側！
+            targetVx = dir * 0.0085 * speedMul;
+          } else if (p.ny < 0.36) {
+            // 高空：水平回流
+            targetVx = -dir * 0.0065 * speedMul;
+          } else {
+            targetVx = (p.ny > 0.48 ? dir : -dir) * 0.002 * speedMul;
+          }
+
+          // 暖側上升、冷側下沉
+          const onWarmHalf = (leftWarm && p.nx < 0.5) || (!leftWarm && p.nx >= 0.5);
+          if (onWarmHalf) {
+            targetVy = -0.0065 * speedMul;
+            p.tempVal += (1 - p.tempVal) * 0.035; // 逐漸受熱變紅
+          } else {
+            targetVy = 0.0065 * speedMul;
+            p.tempVal += (0 - p.tempVal) * 0.035; // 逐漸冷卻變藍
+          }
+
+          // 靠邊界時順勢轉彎，形成流暢環流
+          if (p.nx < 0.08) targetVx = Math.max(0, targetVx);
+          if (p.nx > 0.92) targetVx = Math.min(0, targetVx);
+          if (p.ny < 0.16) targetVy = Math.max(0, targetVy);
+          if (p.ny > 0.90) targetVy = Math.min(0, targetVy);
+
+          p.vx += (targetVx - p.vx) * 0.12 + (Math.random() - 0.5) * 0.0008;
+          p.vy += (targetVy - p.vy) * 0.12 + (Math.random() - 0.5) * 0.0008;
+          p.nx = Math.max(0.03, Math.min(0.97, p.nx + p.vx));
+          p.ny = Math.max(0.14, Math.min(0.94, p.ny + p.vy));
+        }
+
+        const px = p.nx * s2W;
+        const py = p.ny * floorY;
+        // 顏色插值：藍 (37, 99, 235) <-> 紅 (239, 68, 68)
+        const rCol = Math.round(37 + p.tempVal * (239 - 37));
+        const gCol = Math.round(99 + p.tempVal * (68 - 99));
+        const bCol = Math.round(235 + p.tempVal * (68 - 235));
+
+        // 若已揭曉，畫出流動小拖尾，讓風的方向感極為強烈！
+        if (appState.s2Revealed) {
+          s2Ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.35)`;
+          s2Ctx.lineWidth = 3;
+          s2Ctx.lineCap = 'round';
+          s2Ctx.beginPath();
+          s2Ctx.moveTo(px, py);
+          s2Ctx.lineTo(px - p.vx * s2W * 3.2, py - p.vy * floorY * 3.2);
+          s2Ctx.stroke();
+        }
+
+        s2Ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.88)`;
+        s2Ctx.beginPath();
+        s2Ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        s2Ctx.fill();
+      }
+
+      // 若已揭曉，疊加清晰的「熱力環流引導線」與「近地面風 (H → L)」標籤
+      if (appState.s2Revealed) {
+        const warmX = leftWarm ? halfW * 0.32 : halfW * 1.68;
+        const coldX = leftWarm ? halfW * 1.68 : halfW * 0.32;
+        const topY = 62;
+        const botY = floorY - 38;
+
+        const drawArrowLine = (x1, y1, x2, y2, color, width, label) => {
+          s2Ctx.save();
+          s2Ctx.strokeStyle = color;
+          s2Ctx.fillStyle = color;
+          s2Ctx.lineWidth = width;
+          s2Ctx.lineCap = 'round';
+          s2Ctx.setLineDash([14, 10]);
+          s2Ctx.lineDashOffset = -s2FlowOffset;
+          s2Ctx.beginPath();
+          s2Ctx.moveTo(x1, y1);
+          s2Ctx.lineTo(x2, y2);
+          s2Ctx.stroke();
+          s2Ctx.setLineDash([]);
+
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          const head = width * 2.0;
+          s2Ctx.beginPath();
+          s2Ctx.moveTo(x2, y2);
+          s2Ctx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
+          s2Ctx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+          s2Ctx.closePath();
+          s2Ctx.fill();
+
+          if (label) {
+            const mx = s2W / 2;
+            const my = floorY - 82;
+            s2Ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            s2Ctx.beginPath();
+            s2Ctx.roundRect(mx - 108, my - 15, 216, 28, 14);
+            s2Ctx.fill();
+            s2Ctx.fillStyle = '#fde047';
+            s2Ctx.font = 'bold 13px Noto Sans TC, sans-serif';
+            s2Ctx.textAlign = 'center';
+            s2Ctx.fillText(label, mx, my + 4);
+          }
+          s2Ctx.restore();
+        };
+
+        // 1. 暖空氣上升 & 冷空氣下沉（淡雅不擋粒子）
+        drawArrowLine(warmX, botY - 14, warmX, topY + 14, 'rgba(239, 68, 68, 0.55)', 5);
+        drawArrowLine(coldX, topY + 14, coldX, botY - 14, 'rgba(37, 99, 235, 0.55)', 5);
+        // 2. 高空回流
+        drawArrowLine(warmX + (leftWarm ? 25 : -25), topY, coldX + (leftWarm ? -25 : 25), topY, 'rgba(100, 116, 139, 0.5)', 4);
+        // 3. 近地面風 (H -> L)
+        const windSpeedTxt = strong ? '強風' : '微風';
+        drawArrowLine(
+          coldX + (leftWarm ? -25 : 25),
+          botY,
+          warmX + (leftWarm ? 25 : -25),
+          botY,
+          'rgba(245, 158, 11, 0.85)',
+          strong ? 8 : 5,
+          leftWarm ? `← 近地面吹${windSpeedTxt} (H → L)` : `近地面吹${windSpeedTxt} (H → L) →`
+        );
+      }
+    }
+
+    // =========================================================================
+    // STEP 3：地理情境實戰（海陸風 & 亞洲季風）
+    // =========================================================================
+    const s3Configs = {
+      breeze: {
+        A: {
+          tabLabel: '☀️ 白天',
+          sky: 'url(#skyDay)',
+          isNight: false,
+          landColor1: '#16a34a',
+          landColor2: '#15803d',
+          leftName: '海洋（比熱大・升溫慢）',
+          rightName: '陸地（比熱小・升溫快）',
+          q1Prompt: '☀️ 白天日照加熱，陸地比熱小升溫快，此時哪一邊氣溫較高？',
+          hotSide: 'land', // 陸地熱 -> 陸L、海H -> 海風 (sea-to-land)
+          windDir: 'sea-to-land',
+          windLabel: '海風（由海吹向陸）',
+          btn1Text: '🌊 由海吹向陸（海風）',
+          btn2Text: '⛰️ 由陸吹向海（陸風）',
+          summaryTitle: '✅ 白天吹「海風」',
+          summaryText: '白天陸地比熱小、升溫快，暖空氣膨脹上升形成低氣壓 (L)；海洋升溫慢相對較冷，形成高氣壓 (H)。近地面空氣由海吹向陸，稱為「海風」。'
+        },
+        B: {
+          tabLabel: '🌙 夜晚',
+          sky: 'url(#skyNight)',
+          isNight: true,
+          landColor1: '#14532d',
+          landColor2: '#052e16',
+          leftName: '海洋（比熱大・降溫慢）',
+          rightName: '陸地（比熱小・降溫快）',
+          q1Prompt: '🌙 夜晚沒有太陽，陸地散熱快、降溫快，此時哪一邊氣溫較高？',
+          hotSide: 'sea', // 海洋熱 -> 海L、陸H -> 陸風 (land-to-sea)
+          windDir: 'land-to-sea',
+          windLabel: '陸風（由陸吹向海）',
+          btn1Text: '🌊 由海吹向陸（海風）',
+          btn2Text: '⛰️ 由陸吹向海（陸風）',
+          summaryTitle: '✅ 夜晚吹「陸風」',
+          summaryText: '夜晚陸地比熱小、散熱快，冷空氣收縮下沉形成高氣壓 (H)；海洋散熱慢相對較暖，形成低氣壓 (L)。近地面空氣由陸吹向海，稱為「陸風」。'
+        }
+      },
+      monsoon: {
+        A: {
+          tabLabel: '❄️ 1月（冬季）',
+          sky: 'url(#skyWinter)',
+          isNight: false,
+          landColor1: '#cbd5e1',
+          landColor2: '#94a3b8',
+          leftName: '太平洋（冬季較暖）',
+          rightName: '歐亞大陸（冬季酷寒）',
+          q1Prompt: '❄️ 1月冬季日照少，歐亞大陸比熱小降溫極快，此時哪一邊氣溫較高？',
+          hotSide: 'sea', // 海洋較暖 -> 陸地形成強大西伯利亞高壓(H) -> 陸吹向海
+          windDir: 'land-to-sea',
+          windLabel: '冬季季風（陸 → 海）',
+          btn1Text: '🌊 由海洋吹向陸地（夏季季風）',
+          btn2Text: '❄️ 由陸地吹向海洋（冬季季風）',
+          summaryTitle: '✅ 1月（冬季）：亞洲冬季季風與「風帶中斷」',
+          summaryText: '冬季歐亞大陸劇烈降溫，形成強大的冷高壓（西伯利亞高壓 H），切斷了原本的副極地低壓帶；風由陸地吹向海洋，受科氏力偏轉後，臺灣冬季盛行「東北季風」，日韓盛行「西北季風」。'
+        },
+        B: {
+          tabLabel: '☀️ 7月（夏季）',
+          sky: 'url(#skySummer)',
+          isNight: false,
+          landColor1: '#22c55e',
+          landColor2: '#15803d',
+          leftName: '太平洋（夏季較涼）',
+          rightName: '歐亞大陸（夏季炎熱）',
+          q1Prompt: '☀️ 7月夏季日照強，歐亞大陸升溫極快，此時哪一邊氣溫較高？',
+          hotSide: 'land', // 陸地炎熱 -> 亞洲熱低壓(L)，海洋保留太平洋高壓(H) -> 海吹向陸
+          windDir: 'sea-to-land',
+          windLabel: '夏季季風（海 → 陸）',
+          btn1Text: '🌊 由海洋吹向陸地（夏季季風）',
+          btn2Text: '❄️ 由陸地吹向海洋（冬季季風）',
+          summaryTitle: '✅ 7月（夏季）：亞洲夏季季風與豐沛水氣',
+          summaryText: '夏季歐亞大陸受熱膨脹形成熱低壓（亞洲低壓 L），切斷副熱帶高壓帶，高壓保留在太平洋上（太平洋高壓 H）；風由海洋吹向陸地帶來豐沛水氣，臺灣夏季盛行「西南季風」，日韓盛行「東南季風」。'
+        }
+      }
+    };
+
+    function selectScenario(sc) {
+      appState.s3Scenario = sc;
+      appState.s3Phase = 'A';
+      appState.s3Stage = appState.teacherMode ? 2 : 0;
+      renderS3();
+    }
+
+    function selectPhase(ph) {
+      appState.s3Phase = ph;
+      appState.s3Stage = appState.teacherMode ? 2 : 0;
+      renderS3();
+    }
+
+    function answerS3Stage1(choice) {
+      const cfg = s3Configs[appState.s3Scenario][appState.s3Phase];
+      const fb = document.getElementById('s3-feedback');
+      if (choice === cfg.hotSide) {
+        appState.s3Stage = Math.max(appState.s3Stage, 1);
+        fb.classList.add('hidden');
+        renderS3();
+      } else {
+        fb.classList.remove('hidden');
+        fb.textContent = '💡 提示：陸地比熱小（升溫快、降溫也快），海洋比熱大（溫度變化慢）。再判斷看看哪邊比較熱！';
+        fb.className = 'text-sm font-bold text-red-600 animate-shake';
+      }
+    }
+
+    function answerS3Stage2(choice) {
+      const cfg = s3Configs[appState.s3Scenario][appState.s3Phase];
+      const fb = document.getElementById('s3-feedback');
+      if (choice === cfg.windDir) {
+        appState.s3Stage = 2;
+        fb.classList.add('hidden');
+        renderS3();
+      } else {
+        fb.classList.remove('hidden');
+        fb.textContent = '💡 提示：看看圖上的 H 和 L 在哪裡？近地面的風一定是由高氣壓 (H) 吹向低氣壓 (L) 喔！';
+        fb.className = 'text-sm font-bold text-red-600 animate-shake';
+      }
+    }
+
+    function renderS3() {
+      const sc = appState.s3Scenario;
+      const ph = appState.s3Phase;
+      const cfg = s3Configs[sc][ph];
+
+      // 切換按鈕外觀
+      const setPill = (id, active) => {
+        const el = document.getElementById(id);
+        el.className = active
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-sm transition'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition';
+      };
+      setPill('btn-sc-breeze', sc === 'breeze');
+      setPill('btn-sc-monsoon', sc === 'monsoon');
+      setPill('btn-phase-A', ph === 'A');
+      setPill('btn-phase-B', ph === 'B');
+
+      document.getElementById('btn-phase-A').textContent = s3Configs[sc].A.tabLabel;
+      document.getElementById('btn-phase-B').textContent = s3Configs[sc].B.tabLabel;
+
+      // 更新 SVG 場景元素
+      document.getElementById('svg-sky').setAttribute('fill', cfg.sky);
+      document.getElementById('svg-sun').classList.toggle('hidden', cfg.isNight);
+      document.getElementById('svg-moon').classList.toggle('hidden', !cfg.isNight);
+      document.getElementById('svg-land-hill').setAttribute('fill', cfg.landColor1);
+      document.getElementById('svg-land-front').setAttribute('fill', cfg.landColor2);
+      document.getElementById('svg-left-name').textContent = cfg.leftName;
+      document.getElementById('svg-right-name').textContent = cfg.rightName;
+
+      // 更新文字提問與按鈕
+      document.getElementById('s3-q1-prompt').textContent = cfg.q1Prompt;
+      document.getElementById('s3-wind-btn-1').textContent = cfg.btn1Text;
+      document.getElementById('s3-wind-btn-2').textContent = cfg.btn2Text;
+
+      // 階段 1 視覺層（H / L 與垂直氣流）
+      const layer1 = document.getElementById('svg-stage1-layer');
+      const layer2 = document.getElementById('svg-stage2-layer');
+      const q2Area = document.getElementById('s3-q2-area');
+      const summaryCard = document.getElementById('s3-summary-card');
+
+      if (appState.s3Stage >= 1) {
+        layer1.classList.remove('hidden');
+        q2Area.classList.remove('hidden');
+
+        const landHot = cfg.hotSide === 'land';
+        // 左側（海洋）
+        const leftBadge = document.getElementById('svg-left-badge');
+        leftBadge.querySelector('circle').setAttribute('stroke', landHot ? '#2563eb' : '#ef4444');
+        leftBadge.querySelector('text').setAttribute('fill', landHot ? '#2563eb' : '#ef4444');
+        leftBadge.querySelector('text').textContent = landHot ? 'H' : 'L';
+        document.getElementById('svg-left-temp-tag').textContent = landHot ? '氣溫較低・下沉高壓' : '氣溫較高・上升低壓';
+
+        const leftVert = document.getElementById('svg-left-vert');
+        leftVert.setAttribute('d', landHot ? 'M 200 120 L 200 222' : 'M 200 228 L 200 126');
+        leftVert.setAttribute('stroke', landHot ? '#2563eb' : '#ef4444');
+        leftVert.setAttribute('marker-end', landHot ? 'url(#arrowBlue)' : 'url(#arrowRed)');
+
+        // 右側（陸地）
+        const rightBadge = document.getElementById('svg-right-badge');
+        rightBadge.querySelector('circle').setAttribute('stroke', landHot ? '#ef4444' : '#2563eb');
+        rightBadge.querySelector('text').setAttribute('fill', landHot ? '#ef4444' : '#2563eb');
+        rightBadge.querySelector('text').textContent = landHot ? 'L' : 'H';
+        document.getElementById('svg-right-temp-tag').textContent = landHot ? '氣溫較高・上升低壓' : '氣溫較低・下沉高壓';
+
+        const rightVert = document.getElementById('svg-right-vert');
+        rightVert.setAttribute('d', landHot ? 'M 600 228 L 600 126' : 'M 600 120 L 600 222');
+        rightVert.setAttribute('stroke', landHot ? '#ef4444' : '#2563eb');
+        rightVert.setAttribute('marker-end', landHot ? 'url(#arrowRed)' : 'url(#arrowBlue)');
+
+        // 雲朵顯示在上升低壓處
+        document.getElementById('svg-cloud-left').classList.toggle('hidden', landHot);
+        document.getElementById('svg-cloud-right').classList.toggle('hidden', !landHot);
+      } else {
+        layer1.classList.add('hidden');
+        q2Area.classList.add('hidden');
+      }
+
+      // 階段 2 視覺層（水平風向與整理卡）
+      if (appState.s3Stage >= 2) {
+        layer2.classList.remove('hidden');
+        summaryCard.classList.remove('hidden');
+
+        const seaToLand = cfg.windDir === 'sea-to-land';
+        document.getElementById('svg-surface-wind').setAttribute('d', seaToLand ? 'M 245 265 L 545 265' : 'M 555 265 L 255 265');
+        document.getElementById('svg-upper-wind').setAttribute('d', seaToLand ? 'M 555 105 L 255 105' : 'M 245 105 L 545 105');
+        document.getElementById('svg-wind-name').textContent = cfg.windLabel;
+
+        document.getElementById('s3-summary-title').textContent = cfg.summaryTitle;
+        document.getElementById('s3-summary-text').textContent = cfg.summaryText;
+      } else {
+        layer2.classList.add('hidden');
+        summaryCard.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 主動畫迴圈與初始化
+    // =========================================================================
+    function animateLoop() {
+      drawStep1Frame();
+      drawStep2Frame();
+      requestAnimationFrame(animateLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      if (appState.currentStep === 1) resizeS1Canvas();
+      if (appState.currentStep === 2) resizeS2Canvas();
+    });
+
+    window.onload = function () {
+      resizeS1Canvas();
+      initS1Particles();
+      initS2Particles();
+      updateStep1UI();
+      updateStep2GradButtons();
+      updateNavUI();
+      renderS3();
+      animateLoop();
+    };
+  </script>
+</body>
+</html>
