@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楊博丞 Bo-Cheng Yang | 個人學術與專業檔案</title>
+    <meta name="description" content="楊博丞 (Bo-Cheng Yang) 的個人介紹網站。國立東華大學自然資源與環境學系碩士，興趣於環境經濟、ESG-TNFD、自資管、社會統計、學生自治、組織管理等領域。">
+    
+    <!-- Google Fonts: Noto Sans TC & Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans TC', 'sans-serif'],
+                        serif: ['Noto Serif TC', 'serif'],
+                    },
+                    colors: {
+                        // 麥稈黃色系設定
+                        primary: '#d97706', // Amber 600 (成熟麥穗色 - 主色)
+                        'primary-light': '#fcd34d', // Amber 300 (明亮麥稈)
+                        'primary-dark': '#b45309', // Amber 700 (深褐色)
+                        
+                        // 暖灰色系 (取代原本的 Slate 冷灰)
+                        secondary: '#1c1917', // Stone 900 (深岩灰)
+                        neutral: '#44403c',   // Stone 700
+                        'neutral-light': '#a8a29e', // Stone 400
+                        
+                        // 背景色
+                        paper: '#fffbeb', // Amber 50 (米黃信紙色)
+                        
+                        // 點綴色 (維持一些對比)
+                        accent: '#65a30d', // Lime 600 (草綠色 - 代表環境/地理)
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Styles for better printing and specific tweaks */
+        @media print {
+            .no-print { display: none; }
+        }
+        .timeline-line::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 20px;
+            width: 2px;
+            background: #e7e5e4; /* stone-200 */
+            z-index: 0;
+        }
+        @media (min-width: 768px) {
+            .timeline-line::before {
+                left: 50%;
+                transform: translateX(-50%);
+            }
+        }
+        
+        /* 針對選取文字的顏色調整 */
+        ::selection {
+            background-color: #fcd34d; /* Amber 300 */
+            color: #78350f; /* Amber 900 */
+        }
+        
+        /* 增加質感紋理背景 */
+        .texture-bg {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d97706' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body class="bg-paper text-secondary font-sans leading-relaxed">
+
+    <!-- Navigation -->
+    <nav class="fixed w-full bg-white/95 backdrop-blur-sm shadow-sm z-50 transition-all duration-300 border-b border-stone-100" id="navbar">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0 flex items-center">
+                    <a href="#" class="text-2xl font-bold text-primary tracking-wide">BC.Yang</a>
+                </div>
+                <div class="hidden md:flex space-x-8 items-center">
+                    <a href="#about" class="text-neutral hover:text-primary transition-colors font-medium">關於我</a>
+                    <a href="#experience" class="text-neutral hover:text-primary transition-colors font-medium">經歷</a>
+                    <a href="#publications" class="text-neutral hover:text-primary transition-colors font-medium">學術發表</a>
+                    <a href="#awards" class="text-neutral hover:text-primary transition-colors font-medium">榮譽與獎項</a>
+                    <a href="#contact" class="px-5 py-2 bg-primary text-white rounded-full hover:bg-primary-dark transition-colors shadow-md transform hover:scale-105 duration-200">聯絡我</a>
+                </div>
+                <!-- Mobile menu button -->
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-btn" class="text-neutral hover:text-primary focus:outline-none">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-stone-100 shadow-xl">
+            <a href="#about" class="block px-4 py-3 text-neutral hover:bg-paper hover:text-primary font-medium">關於我</a>
+            <a href="#experience" class="block px-4 py-3 text-neutral hover:bg-paper hover:text-primary font-medium">經歷</a>
+            <a href="#publications" class="block px-4 py-3 text-neutral hover:bg-paper hover:text-primary font-medium">學術發表</a>
+            <a href="#awards" class="block px-4 py-3 text-neutral hover:bg-paper hover:text-primary font-medium">榮譽與獎項</a>
+            <a href="#contact" class="block px-4 py-3 text-primary font-bold hover:bg-paper">聯絡我</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 bg-gradient-to-br from-secondary to-neutral text-white overflow-hidden">
+        <!-- Decoration background circles (Changed to Warm Tones) -->
+        <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
+            <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-primary-light blur-3xl"></div>
+            <div class="absolute bottom-0 left-0 w-72 h-72 rounded-full bg-accent blur-3xl"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex flex-col md:flex-row items-center gap-12">
+                <div class="md:w-1/3 text-center md:text-right order-2 md:order-2 flex flex-col items-center md:items-start">
+                     <!-- 
+                        *** 圖片設定 ***
+                     -->
+                    <div class="relative w-48 h-48 md:w-64 md:h-64 mx-auto md:ml-0 rounded-full border-4 border-primary-light/50 shadow-2xl overflow-hidden group bg-stone-200 flex items-center justify-center">
+                         <!-- 預設顯示的圖示 -->
+                         <div class="absolute inset-0 flex flex-col items-center justify-center text-stone-400 p-4 text-center">
+                             <i class="fas fa-user text-5xl mb-2"></i>
+                             <span class="text-xs">請將照片<br>DSC_0332.jpg<br>放入此資料夾</span>
+                         </div>
+                         
+                         <!-- 嘗試讀取 Google Thumbnail 或 本機檔案 -->
+                         <img src="https://drive.google.com/thumbnail?id=1_8agN345DzZ15i6_QztNpYBXKEJrZTkT&sz=w1000" 
+                              class="w-full h-full object-cover relative z-10 transition-transform duration-500 group-hover:scale-110 bg-stone-200" 
+                              alt="楊博丞 Bo-Cheng Yang" 
+                              onerror="if(this.src !== 'DSC_0332.jpg') { this.src = 'DSC_0332.jpg'; } else { this.style.opacity = '0'; }">
+                    </div>
+                </div>
+                <div class="md:w-2/3 text-center md:text-left order-1 md:order-1">
+                    <h1 class="text-4xl md:text-6xl font-bold mb-4 tracking-tight">楊博丞 <span class="text-2xl md:text-4xl font-light opacity-80 block md:inline md:ml-4 text-primary-light">Bo-Cheng Yang</span></h1>
+                    <p class="text-xl md:text-2xl text-stone-300 font-light mb-6">環境經濟學 | 環境政策研究 | 組織經營管理 | 中學地理教師</p>
+                    
+                    <!-- Motto Section -->
+                    <figure class="max-w-3xl mb-6 border-l-4 border-primary/50 pl-4 py-1">
+                        <blockquote class="text-lg md:text-xl text-stone-200 font-serif italic leading-relaxed">
+                            「牆的存在不是為了阻擋你，而是為了讓你找到解決的動力與方法。面對困難，請記得永遠以微笑面對世界。」
+                        </blockquote>
+                    </figure>
+
+                    <p class="text-stone-300 max-w-2xl mx-auto md:mx-0 mb-8 leading-relaxed font-light">
+                        致力於社會生態系統、環境經濟學研究，並在教育現場實踐永續理念。
+                    </p>
+                    
+                    <!-- Social Links -->
+                    <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                        <a href="#contact" class="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg shadow-lg transition-all transform hover:-translate-y-1 font-medium border border-transparent flex items-center">
+                            <i class="fas fa-envelope mr-2"></i> 聯繫我
+                        </a>
+                        <a href="https://www.facebook.com/profile.php?id=100003472634624" target="_blank" class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg backdrop-blur-sm transition-all border border-white/20 flex items-center" title="Facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a href="https://linkedin.com/in/bo-cheng-yang" target="_blank" class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg backdrop-blur-sm transition-all border border-white/20 flex items-center" title="LinkedIn">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                        <a href="https://orcid.org/0009-0000-2300-1688" target="_blank" class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg backdrop-blur-sm transition-all border border-white/20 flex items-center gap-2" title="ORCID">
+                            <i class="fas fa-book-open"></i> <span class="hidden sm:inline">ORCID</span>
+                        </a>
+                        <a href="https://www.webofscience.com/wos/author/record/LYP-0023-2024" target="_blank" class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg backdrop-blur-sm transition-all border border-white/20 flex items-center gap-2" title="Web of Science">
+                            <i class="fas fa-microscope"></i> <span class="hidden sm:inline">Web of Science</span>
+                        </a>
+                        <a href="https://www.scopus.com/authid/detail.uri?authorId=59424873800" target="_blank" class="bg-white/10 hover:bg-white/20 text-white px-4 py-3 rounded-lg backdrop-blur-sm transition-all border border-white/20 flex items-center gap-2" title="Scopus">
+                            <i class="fas fa-quote-right"></i> <span class="hidden sm:inline">Scopus</span>
+                        </a>
+                    </div>
+
+                    <!-- Google Script Embed (Visitor Counter) -->
+                    <div class="mt-6 w-full max-w-lg mx-auto md:mx-0">
+                         <iframe src="https://script.google.com/macros/s/AKfycbzEh1B67ntJ6REqv83GcQV_gqtmsXh2kC1Gwbovu04s-YhCHtCljB6GhTyHZtO9ySFm/exec" 
+                                 class="w-full h-26 rounded-lg bg-transparent overflow-hidden"
+                                 frameborder="0"
+                                 scrolling="no"
+                                 title="Visitor Counter">
+                         </iframe>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- About Section -->
+    <section id="about" class="py-20 bg-white">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-2 gap-12 items-start">
+                <!-- Left Column: Bio -->
+                <div>
+                    <h2 class="text-3xl font-bold text-secondary mb-6 border-l-4 border-primary pl-4">個人簡介</h2>
+                    <div class="prose text-neutral leading-relaxed text-justify space-y-4 text-base">
+                        <p>
+                            具備國立東華大學自然資源與環境學系理學碩士學位（GPA 4.5），學術背景涵蓋地質、環境經濟、地理學及環境管理政策。在學期間廣泛跨系修課，不僅培養了跨領域整合分析的能力，更對永續發展與環境保護抱持堅定承諾。
+                        </p>
+                        <p>
+                            研究上，曾參與中研院及林業署等大型計畫，並於領域頂級期刊發表關於礦業政治生態、電子廢棄物管理等論文，獲媒體報導。此外，我長期關注 ESG 議題，主筆亞洲水泥首本 TNFD 報告書，並透過科普文章與 Podcast 製作，將棄增長與氣候風險等議題帶入公眾視野。在研究室期間，我也常協助外籍生適應生活，培養了兼容並蓄的文化包容力。
+                        </p>
+                        <p>
+                            在公共行政與活動辦理方面，我擁有豐富的實務經驗。曾任<strong>學生會秘書長</strong>、臺灣青年永續發展協會理事及各級會議學生代表。在校期間，統籌執行了<strong>數十場全校與跨校規模活動</strong>，以及<strong>超過五十場系所級工作坊、講座與市集</strong>。這些經歷不僅磨練了我的運籌帷幄能力，更激發了我投身公共事務的熱情。
+                        </p>
+                        <p>
+                            現職為中學地理教師，教學經驗涵蓋國中社會科（地、歷、公）及大學統計與環境經濟學助教。我熱衷於教學相長，並曾多次協助系所進行招生面試輔導與新生聯繫。期許能持續應用所學，發揮影響力，幫助更多人發覺自我，找到屬於自己的光。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Column: Education & Certificates (Integrated) -->
+                <div class="space-y-6">
+                    
+                    <!-- Education -->
+                    <div>
+                        <h3 class="text-lg font-bold text-secondary mb-3 pb-2 border-b border-stone-100 flex items-center"><i class="fas fa-user-graduate text-accent mr-2"></i>學歷</h3>
+                        <div class="space-y-4">
+                            <div class="bg-stone-50 p-4 rounded-lg flex items-start border-l-4 border-primary">
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-secondary text-base">理學碩士</h4>
+                                    <p class="text-sm text-neutral-600">國立東華大學 自然資源與環境學系</p>
+                                </div>
+                                <span class="text-primary font-bold text-sm bg-white border border-stone-200 px-2 py-1 rounded">GPA: 4.5</span>
+                            </div>
+                            <div class="bg-stone-50 p-4 rounded-lg flex items-start border-l-4 border-primary">
+                                <div class="flex-1">
+                                    <h4 class="font-bold text-secondary text-base">理學士</h4>
+                                    <p class="text-sm text-neutral-600">國立東華大學 自然資源與環境學系</p>
+                                    <p class="text-xs text-neutral-400 mt-1">輔系：臺灣文化學系</p>
+                                </div>
+                                <span class="text-primary font-bold text-sm bg-white border border-stone-200 px-2 py-1 rounded">GPA: 4.02</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Certificates -->
+                    <div>
+                        <h3 class="text-lg font-bold text-secondary mb-3 pb-2 border-b border-stone-100 flex items-center"><i class="fas fa-certificate text-blue-500 mr-2"></i>專業證照與資格</h3>
+                        <div class="grid grid-cols-1 gap-3">
+                            <!-- Education -->
+                            <div class="bg-white border border-stone-100 p-3 rounded-lg shadow-sm">
+                                <p class="text-secondary font-bold text-sm mb-1"><i class="fas fa-chalkboard-teacher text-accent mr-1"></i>教育資格</p>
+                                <p class="text-neutral-600 text-xs ml-6">中等學校教師證 (地理)</p>
+                            </div>
+                            <!-- AI Certifications -->
+                            <div class="bg-white border border-stone-100 p-3 rounded-lg shadow-sm">
+                                <p class="text-secondary font-bold text-sm mb-1"><i class="fas fa-robot text-blue-500 mr-1"></i>AI 應用與官方認證</p>
+                                <ul class="text-neutral-600 text-xs ml-6 list-disc space-y-0.5">
+                                    <li>Google Gemini Academy 結業 (2025)</li>
+                                    <li>Gemini Certified Educator (2025-2028)</li>
+                                    <li>Gemini Certified Student (2025-2028)</li>
+                                    <li>
+                                        <a href="https://www.credly.com/badges/7a933e88-1cb1-4cb4-8fca-32129738972f/public_url" target="_blank" class="text-primary hover:underline font-medium">ChatGPT Foundations for Teachers <i class="fas fa-external-link-alt text-[10px] ml-0.5"></i></a>
+                                    </li>
+                                </ul>
+                            </div>
+                            <!-- Sustainability & Data -->
+                            <div class="bg-white border border-stone-100 p-3 rounded-lg shadow-sm">
+                                <p class="text-secondary font-bold text-sm mb-1"><i class="fas fa-leaf text-primary mr-1"></i>永續管理與數據分析</p>
+                                <ul class="text-neutral-600 text-xs ml-6 list-disc space-y-0.5">
+                                    <li>內政部防災士證 (證號: 11310731)</li>
+                                    <li>ISO 14064-1 & -2 溫室氣體盤查與減量</li>
+                                    <li>CEO-永續碳管理規劃師乙級</li>
+                                    <li>IBM-SPSS 商業數據分析師</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Experience Section -->
+    <section id="experience" class="py-20 bg-paper/50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-secondary mb-12 text-center">經歷與實績</h2>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Research Column -->
+                <div>
+                    <h3 class="text-2xl font-bold text-primary mb-6 flex items-center">
+                        <i class="fas fa-flask mr-3"></i> 研究與專案經歷
+                    </h3>
+                    <div class="space-y-6">
+                        <!-- Item -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-primary">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg text-secondary">研究助理</h4>
+                                <span class="text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded">2021.06 - Present</span>
+                            </div>
+                            <p class="text-sm text-neutral-light mb-3">國立東華大學 自然資源與環境學系</p>
+                            <ul class="list-disc list-inside text-neutral text-sm space-y-3">
+                                <li>
+                                    <strong>亞洲水泥 TNFD 規劃報告：</strong>
+                                    <a href="https://esg.acc.com.tw/upload/2025/r2_files/2023_TNFD%E5%A0%B1%E5%91%8A%E6%9B%B8_compressed.pdf" target="_blank" class="text-primary hover:underline hover:text-primary-dark font-medium"><i class="fas fa-external-link-alt text-xs mr-1"></i>報告連結</a><br>
+                                    <span class="ml-4 block text-xs text-neutral-light mt-1">主筆，具備自然相關財務揭露實務經驗。</span>
+                                </li>
+                                <li>
+                                    <strong>中央研究院計畫：建立人類世台灣珊瑚礁治理典範，建構綠島永續觀光評估架構</strong>
+                                    <a href="https://rcec.sinica.edu.tw/?action=research&cid=4&ntype=1" target="_blank" class="text-primary hover:underline hover:text-primary-dark font-medium ml-1"><i class="fas fa-external-link-alt text-xs mr-1"></i>計畫連結</a>
+                                </li>
+                                <li>
+                                    <strong>林業署計畫：</strong>
+                                    <ul class="list-[circle] list-inside ml-4 mt-1 space-y-1 text-xs text-neutral-600">
+                                        <li>國有林事業區森林生態價值量化模式建立及環境損害賠償研究案。</li>
+                                        <li>花蓮東海岸生態系服務功能評估。</li>
+                                    </ul>
+                                </li>
+                                <li>
+                                    <strong>農業部計畫：</strong>
+                                    嚴重特殊傳染性肺炎紓困振興輔導措施對休閒農業之效益評估。
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Item -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-primary">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg text-secondary">教學助理 (TA)</h4>
+                                <span class="text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded">2020.08 - Present</span>
+                            </div>
+                            <p class="text-sm text-neutral-light mb-3">國立東華大學</p>
+                            <p class="text-neutral text-sm mb-2">
+                                除課程行政與經營外，亦實際參與教學現場。具備統計軟體操作之實務講授經驗，並協助引導社會科學議題討論與授課，深化學生學習成效。
+                            </p>
+                            <ul class="list-disc list-inside text-neutral text-sm space-y-1">
+                                <li><strong>環境經濟學 (2023, 2024)</strong>：戴興盛 教授</li>
+                                <li><strong>自然資源經營管理 (2022, 2023)</strong>：戴興盛、吳海音 教授</li>
+                                <li>
+                                    <strong>社會科學概論 (2020, 2022, 2023)</strong>：顧瑜君、戴興盛 教授
+                                    <span class="block ml-5 text-xs text-neutral-light/80 mt-0.5"><i class="fas fa-chalkboard-teacher mr-1"></i>協助專題講授與議題引導</span>
+                                </li>
+                                <li>
+                                    <strong>統計學 (2021)</strong>：李俊鴻 教授
+                                    <span class="block ml-5 text-xs text-neutral-light/80 mt-0.5"><i class="fas fa-chart-line mr-1"></i>受邀講授數據分析與軟體操作，後續也受邀講授數據分析與軟體操作</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teaching & Leadership Column -->
+                <div>
+                    <h3 class="text-2xl font-bold text-primary-dark mb-6 flex items-center">
+                        <i class="fas fa-chalkboard-teacher mr-3"></i> 教育與領導經歷
+                    </h3>
+                    <div class="space-y-6">
+                        <!-- Teaching Philosophy (Moved here, low key) -->
+                        <div class="bg-white/60 p-5 rounded-xl border border-stone-200">
+                            <h4 class="font-bold text-base text-secondary mb-2"><i class="fas fa-quote-left text-accent mr-2"></i>教學理念</h4>
+                            <p class="text-sm text-neutral-600 italic leading-relaxed">
+                                「牆的存在不是為了阻擋你，而是為了讓你找到解決的動力與方法。」作為教師，我不移除學生面前的困難，而是引導他們直面挑戰，培養挫折容忍力與理性分析能力。
+                            </p>
+                        </div>
+
+                         <!-- Current Job -->
+                         <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-amber-500 relative overflow-hidden">
+                             <div class="absolute top-0 right-0 bg-amber-500 text-white text-xs px-2 py-1 rounded-bl">Current</div>
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg text-secondary">地理代理教師</h4>
+                                <span class="text-sm bg-amber-100 text-amber-800 px-2 py-1 rounded">2024.08 - Present</span>
+                            </div>
+                            <p class="text-sm text-neutral-light mb-3">國立花蓮女中</p>
+                            <p class="text-neutral text-sm">教授地理學科，引導學生認識人與環境的互動關係，並將環境教育議題融入教學現場。</p>
+                        </div>
+
+                        <!-- Previous Job -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-neutral-light">
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg text-secondary">社會科兼課教師</h4>
+                                <span class="text-sm bg-stone-200 text-stone-700 px-2 py-1 rounded">2023.08 - 2024.07</span>
+                            </div>
+                            <p class="text-sm text-neutral-light mb-3">花蓮縣立吉安國中</p>
+                            <p class="text-neutral text-sm">教授七年級地理、歷史、公民及九年級社會課輔。</p>
+                        </div>
+
+                        <!-- Category: Professional Organizations & Public Engagement -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-blue-600">
+                            <h4 class="font-bold text-lg text-secondary mb-3"><i class="fas fa-users-cog mr-2 text-blue-600"></i>專業組織與公共參與</h4>
+                            <ul class="space-y-3">
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">台灣環境與資源經濟學會 (TAERE)</span>
+                                    會員
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">臺灣青年永續發展協會</span>
+                                    理事 / 策略委員會委員 (2022 - Present)<br>
+                                    跨校領袖聯盟東華代表
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">教育部新世紀領導人才培育計畫</span>
+                                    回饋學員 (17期-22期) / 第15期高階結訓
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">社團法人臺灣學生聯合會</span>
+                                    東區組織辦公室 主任秘書 (2020 - 2021)
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">國立東華大學學生會</span>
+                                    第11屆 秘書處長 (2021 - 2022)<br>
+                                    <span class="text-xs text-neutral-light block mb-1">統籌與執行數十場全校與跨校規模活動，展現學生事務運籌能力。</span>
+                                    第10屆 秘書處次長 / 第9屆 學術部、學權部執行秘書
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">南山模擬聯合國會議 (NSMUN)</span>
+                                    2019、2021 會務部副部長、部員
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">東華氣候行動社</span>
+                                    第一屆社長 / 現任顧問 (2022 - Present)<br>
+                                    <span class="text-xs text-neutral-light">主辦氣候臨界影展、參與台灣氣候行動博覽會 (TWCAE)</span>
+                                </li>
+                                <li class="text-sm text-neutral">
+                                    <span class="font-bold block text-secondary">其他社團經歷</span>
+                                    自資系系學會幹部、自資之明行政秘書<br>
+                                    <span class="text-xs text-neutral-light">協助辦理超過五十場系所規模的工作坊、演講、實察、展演與市集。</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Category: University Governance -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-indigo-600">
+                            <h4 class="font-bold text-lg text-secondary mb-3"><i class="fas fa-university mr-2 text-indigo-600"></i>校園治理與學生代表</h4>
+                            <ul class="text-sm text-neutral space-y-2">
+                                <li><strong>校務會議 學生代表</strong> (2020 - 2023)</li>
+                                <li><strong>永續發展委員會 學生代表</strong> (2022 - 2024)</li>
+                                <li><strong>校園景觀委員會 學生代表</strong> (2021)</li>
+                                <li><strong>院務/系務會議 學生代表</strong> (2020 - 2023)</li>
+                                <li><strong>課程暨獎學金審查會議 學生代表</strong> (2022)</li>
+                            </ul>
+                        </div>
+
+                        <!-- Category: Other Activities -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow border-l-4 border-accent">
+                            <h4 class="font-bold text-lg text-secondary mb-3"><i class="fas fa-microphone-alt mr-2 text-accent"></i>專案執行與活動經歷</h4>
+                            
+                            <ul class="text-sm text-neutral space-y-4">
+                                <!-- Group 1: TYASD -->
+                                <li>
+                                    <strong class="block text-secondary mb-1 border-b border-stone-100 pb-1">臺灣青年永續發展協會 (青永協) 專案</strong>
+                                    <ul class="list-disc list-inside ml-2 space-y-1 text-neutral">
+                                        <li><strong>綠色和平台灣辦公室</strong>：青年永續職涯活動 焦點論壇桌長</li>
+                                        <li><strong>臺灣特斯拉 (Tesla) 總部座談會</strong>：與談人 (分享青年觀點與經驗)</li>
+                                    </ul>
+                                </li>
+
+                                <!-- Group 2: Event Organizing -->
+                                <li>
+                                    <strong class="block text-secondary mb-1 border-b border-stone-100 pb-1">活動策劃與主辦</strong>
+                                    <ul class="list-disc list-inside ml-2 space-y-1 text-neutral">
+                                        <li><strong>校史與文化探查</strong>：辦理東華大學校史建築與水道探查活動。透過訪談第一代教師、學校主管，重新建構與挖掘出相關建築史料。</li>
+                                        <li><strong>社會議題講座</strong>：主辦亞洲水泥系列講座 (【亞泥。居民。礦業法】)。</li>
+                                        <li><strong>學術推廣</strong>：策劃與執行實驗室參訪、導覽活動 (認識自資系)。</li>
+                                    </ul>
+                                </li>
+
+                                <!-- Group 3: Speaking -->
+                                <li>
+                                    <strong class="block text-secondary mb-1 border-b border-stone-100 pb-1">個人演講與推廣</strong>
+                                    <div class="ml-2 mt-1 text-neutral">
+                                        協助系所至高中招生與辦理分享活動，並擔任大學博覽會系所代表及主責系所招生影片製作。
+                                        <div class="mt-2 flex flex-col gap-1">
+                                            <a href="https://youtube.com/playlist?list=PLN2hROwEeBGJKEEf41uNr6PTVZKIrUg_y&si=JzthQIUjxVET6NCV" target="_blank" class="text-primary hover:underline hover:text-primary-dark font-medium inline-block">
+                                                <i class="fab fa-youtube text-xs mr-1"></i>2024 招生影片作品集
+                                            </a>
+                                            <a href="https://youtu.be/fa4jN9dhJVY?si=9TuiNyDmfO4MYwGW" target="_blank" class="text-primary hover:underline hover:text-primary-dark font-medium inline-block">
+                                                <i class="fab fa-youtube text-xs mr-1"></i>2023 招生影片作品
+                                            </a>
+                                        </div>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Publications Section -->
+    <section id="publications" class="py-20 bg-white">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-secondary mb-4">學術發表</h2>
+            <p class="text-neutral-light mb-10">專注於循環經濟、電子廢棄物管理與社會生態系統韌性。</p>
+            
+           <div class="group relative bg-paper hover:bg-white p-6 rounded-lg border border-stone-200 hover:border-primary transition-all duration-300 shadow-sm hover:shadow-lg">
+    <div class="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">SCI Q1(IF: 12.0)</div>
+    <h3 class="text-xl font-bold text-secondary mb-2 group-hover:text-primary transition-colors">
+        Resilient socio-technical systems for adaptive consumer e-waste management
+    </h3>
+    <p class="text-neutral mb-2 italic">Sustainable Cities and Society, Vol.118, No.106026, pp.1-15 (Jan 2025)</p>
+    <p class="text-sm text-neutral-light">
+        <span class="font-semibold text-neutral">Bo-Cheng Yang</span>, Chun-Hung Lee, I Wayan Koko Suryawan*
+    </p>
+    <div class="mt-3 flex flex-wrap gap-2 items-center">
+        <span class="text-xs bg-stone-200 text-stone-600 px-2 py-1 rounded">Ranking 3/95 (3.15%) - CONSTRUCTION & BUILDING TECHNOLOGY</span>
+        <a href="https://doi.org/10.1016/j.scs.2024.106026" target="_blank" class="text-xs border border-primary text-primary px-2 py-1 rounded hover:bg-primary hover:text-white transition-colors">View DOI</a>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#FD9D24] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">11</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 11 永續城鄉</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Sustainable Cities and Communities</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#BF8B2E] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">12</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 12 責任消費及生產</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Responsible Consumption and Production</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#19486A] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">17</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 17 多元夥伴關係</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Partnerships for the Goals</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="group relative bg-paper hover:bg-white p-6 rounded-lg border border-stone-200 hover:border-primary transition-all duration-300 shadow-sm hover:shadow-lg">
+    <div class="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">SCI Q1(IF: 10.7)</div>
+    <h3 class="text-xl font-bold text-secondary mb-2 group-hover:text-primary transition-colors">
+        Consumers’ willingness to pay and importance-performance gaps for resilient e-waste management in Taiwan
+    </h3>
+    <p class="text-neutral mb-2 italic">Journal of Cleaner Production, Vol.484, No.144313, pp.1-12 (Dec 2024)</p>
+    <p class="text-sm text-neutral-light">
+        <span class="font-semibold text-neutral">Bo-Cheng Yang</span>, Chun-Hung Lee, I Wayan Koko Suryawan*
+    </p>
+    <div class="mt-3 flex flex-wrap gap-2 items-center">
+        <span class="text-xs bg-stone-200 text-stone-600 px-2 py-1 rounded">Ranking 23/376 (6.1%) - ENVIRONMENTAL SCIENCES</span>
+        <a href="https://doi.org/10.1016/j.jclepro.2024.144313" target="_blank" class="text-xs border border-primary text-primary px-2 py-1 rounded hover:bg-primary hover:text-white transition-colors">View DOI</a>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#FD9D24] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">11</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 11 永續城鄉</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Sustainable Cities and Communities</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#BF8B2E] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">12</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 12 責任消費及生產</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Responsible Consumption and Production</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#3F7E44] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">13</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 13 氣候行動</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Climate Action</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#19486A] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">17</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 17 多元夥伴關係</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Partnerships for the Goals</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="group relative bg-paper hover:bg-white p-6 rounded-lg border border-stone-200 hover:border-primary transition-all duration-300 shadow-sm hover:shadow-lg">
+    <div class="absolute top-0 right-0 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">IF: 5.67</div>
+    <h3 class="text-xl font-bold text-secondary mb-2 group-hover:text-primary transition-colors">
+        Financial Support in E-waste Management within a Circular Economy with Structural Equation Modeling Analysis
+    </h3>
+    <p class="text-neutral mb-2 italic">Circular Economy and Sustainability, Vol.5, No.2, pp.949-973(2025)</p>
+    <p class="text-sm text-neutral-light">
+        <span class="font-semibold text-neutral">Bo-Cheng Yang</span>, Chun-Hung Lee, I Wayan Koko Suryawan
+    </p>
+    <div class="mt-3 flex gap-2">
+        <a href="https://doi.org/10.1007/s43615-024-00459-2" target="_blank" class="text-xs border border-primary text-primary px-2 py-1 rounded hover:bg-primary hover:text-white transition-colors">View DOI</a>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#FD9D24] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">11</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 11 永續城鄉</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Sustainable Cities and Communities</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#BF8B2E] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">12</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 12 責任消費及生產</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Responsible Consumption and Production</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#3F7E44] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">13</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 13 氣候行動</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Climate Action</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#19486A] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">17</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 17 多元夥伴關係</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Partnerships for the Goals</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="group relative bg-paper hover:bg-white p-6 rounded-lg border border-stone-200 hover:border-primary transition-all duration-300 shadow-sm hover:shadow-lg">
+    <div class="absolute top-0 right-0 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">SCI Q1(IF: 5.7)</div>
+    <h3 class="text-xl font-bold text-secondary mb-2 group-hover:text-primary transition-colors">
+        Valuing forest ecosystem services for environmental damage compensation: An adaptive management approach
+    </h3>
+    <p class="text-neutral mb-2 italic">Environmental Development, Vol.58, No.101435 (2026)</p>
+    <p class="text-sm text-neutral-light">
+        <span class="font-semibold text-neutral">Bo-Cheng Yang</span>, Chun-Hung Lee, Yi-Jun Wu, Thi Thanh Thuy Phan , Van Viet Nguyen
+    </p>
+    <div class="mt-3 flex flex-wrap gap-2 items-center">
+        <span class="text-xs bg-stone-200 text-stone-600 px-2 py-1 rounded">Ranking 84/376 (22.34%) - ENVIRONMENTAL SCIENCES</span>
+        <a href="https://doi.org/10.1016/j.envdev.2026.101435" target="_blank" class="text-xs border border-primary text-primary px-2 py-1 rounded hover:bg-primary hover:text-white transition-colors">View DOI</a>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#FD9D24] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">11</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 11 永續城鄉</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Sustainable Cities and Communities</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#3F7E44] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">13</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 13 氣候行動</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Climate Action</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#56C02B] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">15</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 15 保育陸域生態</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Life on Land</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+        <div class="relative group/tag cursor-help">
+            <div class="w-8 h-8 flex items-center justify-center bg-[#19486A] text-white text-sm font-bold rounded shadow-sm group-hover/tag:scale-110 group-hover/tag:shadow-md transition-all duration-300">17</div>
+            <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-3 px-3 py-2 bg-gray-900 text-white rounded-lg opacity-0 invisible translate-y-2 group-hover/tag:translate-y-0 group-hover/tag:opacity-100 group-hover/tag:visible transition-all duration-300 whitespace-nowrap z-50 shadow-xl pointer-events-none">
+                <span class="block text-xs font-bold tracking-wide">SDG 17 多元夥伴關係</span>
+                <span class="block text-[10px] text-gray-400 mt-0.5">Partnerships for the Goals</span>
+                <div class="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
+            </div>
+        </div>
+    </div>
+</div>
+                
+    </section>
+
+    <!-- Skills & Awards Section -->
+    <section id="awards" class="py-20 bg-paper/50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-2 gap-12">
+                <!-- Skills -->
+                <div>
+                    <h2 class="text-2xl font-bold text-secondary mb-6">核心技能</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center border border-stone-100">
+                            <i class="fas fa-chart-bar text-primary-dark text-2xl mr-3"></i>
+                            <div>
+                                <h4 class="font-bold text-secondary">數據分析</h4>
+                                <p class="text-xs text-neutral-light">SPSS, 社會統計</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center border border-stone-100">
+                            <i class="fas fa-leaf text-accent text-2xl mr-3"></i>
+                            <div>
+                                <h4 class="font-bold text-secondary">永續管理</h4>
+                                <p class="text-xs text-neutral-light">ISO-14064, ESG, TNFD</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center border border-stone-100">
+                            <i class="fas fa-video text-blue-500 text-2xl mr-3"></i>
+                            <div>
+                                <h4 class="font-bold text-secondary">多媒體製作</h4>
+                                <p class="text-xs text-neutral-light">影片剪輯, 攝影</p>
+                            </div>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg shadow-sm flex items-center border border-stone-100">
+                            <i class="fas fa-users text-purple-500 text-2xl mr-3"></i>
+                            <div>
+                                <h4 class="font-bold text-secondary">組織與領導</h4>
+                                <p class="text-xs text-neutral-light">專案管理, 活動策劃</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Awards -->
+                <div>
+                    <h2 class="text-2xl font-bold text-secondary mb-6">榮譽與獎項</h2>
+                    <ul class="space-y-4">
+                        <li class="flex items-start">
+                            <i class="fas fa-trophy text-primary mt-1 mr-3"></i>
+                            <span class="text-neutral"><strong>2024 碩博士論文獎</strong> <br><span class="text-sm text-neutral-light">社團法人臺灣農村經濟學會</span></span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-award text-primary mt-1 mr-3"></i>
+                            <span class="text-neutral"><strong>縣市級大專優秀青年 (2024)</strong> <br><span class="text-sm text-neutral-light">中華民國各界慶祝113年青年節</span></span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-star text-primary mt-1 mr-3"></i>
+                            <span class="text-neutral"><strong>斐陶斐榮譽會員</strong> <br><span class="text-sm text-neutral-light">國立東華大學環境暨海洋學院 112學年</span></span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-medal text-primary mt-1 mr-3"></i>
+                            <span class="text-neutral"><strong>母校傑出畢業生獎學金 (2022)</strong> <br><span class="text-sm text-neutral-light">國立東華大學校友總會</span></span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer / Contact -->
+    <footer id="contact" class="bg-secondary text-white py-16 border-t-4 border-primary">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h2 class="text-3xl font-bold mb-8 text-primary-light">聯絡方式</h2>
+            <p class="text-stone-400 mb-8">如果您有任何研究合作、教學邀約或永續發展相關議題的討論，歡迎透過以下方式聯繫。</p>
+            
+            <div class="flex flex-col items-center gap-4 mb-12">
+                <!-- Email 1 -->
+                <a href="mailto:611154011@gms.ndhu.edu.tw" class="flex items-center justify-center gap-3 bg-white/5 hover:bg-primary transition-colors px-6 py-4 rounded-lg group w-full md:w-auto min-w-[300px]">
+                    <i class="fas fa-envelope text-xl text-primary-light group-hover:text-white"></i>
+                    <span>611154011@gms.ndhu.edu.tw</span>
+                </a>
+                <!-- Email 2 -->
+                <a href="mailto:bcyang@gms.ndhu.edu.tw" class="flex items-center justify-center gap-3 bg-white/5 hover:bg-primary transition-colors px-6 py-4 rounded-lg group w-full md:w-auto min-w-[300px]">
+                    <i class="fas fa-envelope text-xl text-primary-light group-hover:text-white"></i>
+                    <span>bcyang@gms.ndhu.edu.tw</span>
+                </a>
+                <!-- Email 3 -->
+                <a href="mailto:bcyang1029@gms.hlgs.hlc.edu.tw" class="flex items-center justify-center gap-3 bg-white/5 hover:bg-primary transition-colors px-6 py-4 rounded-lg group w-full md:w-auto min-w-[300px]">
+                    <i class="fas fa-envelope text-xl text-primary-light group-hover:text-white"></i>
+                    <span>bcyang1029@gms.hlgs.hlc.edu.tw</span>
+                </a>
+            </div>
+
+            <div class="flex justify-center gap-4 text-2xl text-stone-500">
+                <a href="https://www.facebook.com/profile.php?id=100003472634624" target="_blank" class="hover:text-white transition-colors" title="Facebook"><i class="fab fa-facebook"></i></a>
+                <a href="https://linkedin.com/in/bo-cheng-yang" target="_blank" class="hover:text-white transition-colors" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                <a href="https://orcid.org/0009-0000-2300-1688" target="_blank" class="hover:text-white transition-colors flex items-center" title="ORCID"><i class="fas fa-book-open"></i></a>
+                <a href="https://www.webofscience.com/wos/author/record/LYP-0023-2024" target="_blank" class="hover:text-white transition-colors flex items-center" title="Web of Science"><i class="fas fa-microscope"></i></a>
+                <a href="https://www.scopus.com/authid/detail.uri?authorId=59424873800" target="_blank" class="hover:text-white transition-colors flex items-center" title="Scopus"><i class="fas fa-quote-right"></i></a>
+            </div>
+            
+            <div class="mt-12 pt-8 border-t border-stone-800 text-stone-600 text-sm">
+                <p>&copy; 2025 Bo-Cheng Yang. All Rights Reserved.</p>
+                <p class="mt-2">Designed based on CV of Bo-Cheng Yang</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile Menu Toggle
+        const btn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+
+        btn.addEventListener('click', () => {
+            menu.classList.toggle('hidden');
+        });
+
+        // Smooth Scroll handling for mobile menu items
+        document.querySelectorAll('#mobile-menu a').forEach(link => {
+            link.addEventListener('click', () => {
+                menu.classList.add('hidden');
+            });
+        });
+    </script>
+</body>
+</html>
