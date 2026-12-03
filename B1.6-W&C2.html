@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>冷暖空氣與氣壓互動｜熱力環流簡化模擬</title>
+  <!-- 載入 Google Fonts：芫荽體 (Iansui) 搭配 Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Iansui"', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            straw: {
+              50: '#FFFBF0',
+              100: '#FCF6E6',
+              200: '#F3E6C8',
+              300: '#DFC99B',
+              400: '#D9A74A',
+              500: '#C9963B',
+              600: '#B5822A',
+            },
+            ink: {
+              900: '#463621',
+              700: '#634E33',
+              500: '#786344',
+            },
+            warmAir: '#D95B43',
+            coolAir: '#3B82A6',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 徹底避免水平捲動並優化觸控體驗 */
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      background: linear-gradient(180deg, #F9F2DF 0%, #F2E4C1 100%);
+      color: #463621;
+    }
+
+    /* 手機觸控友善大型滑桿樣式 */
+    input[type="range"].temp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 9999px;
+      outline: none;
+      touch-action: none; /* 避免左右拖曳時誤觸頁面捲動 */
+      cursor: pointer;
+    }
+    input[type="range"].temp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 4px solid currentColor;
+      box-shadow: 0 3px 8px rgba(70, 54, 33, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    input[type="range"].temp-slider:active::-webkit-slider-thumb {
+      transform: scale(1.16);
+      box-shadow: 0 4px 12px rgba(70, 54, 33, 0.32);
+    }
+    input[type="range"].temp-slider::-moz-range-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 4px solid currentColor;
+      box-shadow: 0 3px 8px rgba(70, 54, 33, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].temp-slider:active::-moz-range-thumb {
+      transform: scale(1.16);
+    }
+  </style>
+</head>
+<body class="text-ink-900 font-sans min-h-screen antialiased selection:bg-[#EFE0BC]">
+  <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col gap-3">
+
+    <!-- 1. 精簡頂部標題區（手機版壓縮高度，讓畫布與滑桿盡可能同框） -->
+    <header class="flex items-center justify-between gap-2 px-1">
+      <div>
+        <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-ink-900 leading-tight">
+          冷暖空氣與氣壓互動
+        </h1>
+        <p class="text-[13px] sm:text-[15px] text-ink-500 mt-0.5 leading-snug">
+          調整兩地氣溫，觀察氣流升降、氣壓與風向
+        </p>
+      </div>
+      <!-- 暫停 / 播放 定格觀察按鈕 -->
+      <button
+        id="togglePlayBtn"
+        type="button"
+        aria-label="暫停或播放動畫"
+        class="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-straw-50 border border-straw-300 text-ink-900 font-bold text-sm shadow-sm active:scale-95 transition-transform cursor-pointer hover:bg-straw-200"
+      >
+        <span id="playIcon" class="text-base leading-none">⏸</span>
+        <span id="playText">暫停</span>
+      </button>
+    </header>
+
+    <!-- 2. 觸控友善情境切換按鈕（手機 2×2 網格，高度至少 48px） -->
+    <section aria-label="快速情境切換" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button
+        type="button"
+        data-preset="default"
+        class="preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-500 text-white border-straw-600"
+      >
+        左冷右熱
+      </button>
+      <button
+        type="button"
+        data-preset="seabreeze"
+        class="preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-50 text-ink-900 border-straw-300 hover:bg-straw-200"
+      >
+        ☀️ 白天海風
+      </button>
+      <button
+        type="button"
+        data-preset="landbreeze"
+        class="preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-50 text-ink-900 border-straw-300 hover:bg-straw-200"
+      >
+        🌙 夜晚陸風
+      </button>
+      <button
+        type="button"
+        data-preset="equal"
+        class="preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-50 text-ink-900 border-straw-300 hover:bg-straw-200"
+      >
+        ⚖️ 溫度相同
+      </button>
+    </section>
+
+    <!-- 3. 互動模擬主卡片（動態畫布 + 即時狀態列 + 氣溫控制區） -->
+    <main class="bg-straw-50 rounded-2xl border border-straw-300 shadow-[0_4px_18px_rgba(120,99,68,0.10)] p-2.5 sm:p-4 flex flex-col gap-3">
+      <!-- 響應式高解析度模擬畫布容器 -->
+      <div
+        id="canvas-container"
+        class="relative w-full h-[255px] sm:h-[310px] md:h-[340px] rounded-xl overflow-hidden border border-straw-300 bg-[#F3EBD8]"
+      >
+        <canvas id="simCanvas" class="block w-full h-full"></canvas>
+      </div>
+
+      <!-- 即時一句話狀態列（顯示目前地面風向與強度） -->
+      <div
+        id="statusBar"
+        role="status"
+        aria-live="polite"
+        class="rounded-xl bg-straw-200/85 border border-straw-300 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[15px] sm:text-base font-bold text-ink-900 leading-snug"
+      >
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="statusIcon" class="text-lg shrink-0">💨</span>
+          <span id="statusText" class="truncate sm:whitespace-normal">地面風由左吹向右（溫差 20°C・強風）</span>
+        </div>
+        <span id="diffBadge" class="shrink-0 text-xs sm:text-sm font-bold px-2.5 py-1 rounded-full bg-straw-50 border border-straw-300 text-ink-700 tabular-nums">
+          溫差 20°C
+        </span>
+      </div>
+
+      <!-- 4. 觸控友善氣溫控制區（左右滑桿 + 44x44px 微調按鈕） -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+        <!-- 左區控制 -->
+        <div class="rounded-xl border border-straw-300/90 bg-straw-100 px-3.5 py-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="leftBadge" class="inline-block w-3.5 h-3.5 rounded-full bg-coolAir"></span>
+              <span id="leftLabel" class="font-bold text-ink-900 text-base">左區氣溫</span>
+            </div>
+            <span id="leftTempDisplay" class="text-2xl font-black tabular-nums text-coolAir leading-none">15°C</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              id="leftMinusBtn"
+              type="button"
+              aria-label="降低左區氣溫 1 度"
+              class="shrink-0 w-11 h-11 rounded-xl bg-straw-50 border border-straw-300 text-ink-900 text-xl font-black shadow-sm active:scale-90 active:bg-straw-200 transition-transform flex items-center justify-center cursor-pointer select-none"
+            >
+              －
+            </button>
+            <input
+              id="leftTempSlider"
+              type="range"
+              min="10"
+              max="35"
+              step="1"
+              value="15"
+              aria-label="左區氣溫滑桿"
+              class="temp-slider flex-1 bg-gradient-to-r from-[#3B82A6] via-[#E8C97E] to-[#D95B43] text-[#3B82A6]"
+            />
+            <button
+              id="leftPlusBtn"
+              type="button"
+              aria-label="提高左區氣溫 1 度"
+              class="shrink-0 w-11 h-11 rounded-xl bg-straw-50 border border-straw-300 text-ink-900 text-xl font-black shadow-sm active:scale-90 active:bg-straw-200 transition-transform flex items-center justify-center cursor-pointer select-none"
+            >
+              ＋
+            </button>
+          </div>
+        </div>
+
+        <!-- 右區控制 -->
+        <div class="rounded-xl border border-straw-300/90 bg-straw-100 px-3.5 py-3 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="rightBadge" class="inline-block w-3.5 h-3.5 rounded-full bg-warmAir"></span>
+              <span id="rightLabel" class="font-bold text-ink-900 text-base">右區氣溫</span>
+            </div>
+            <span id="rightTempDisplay" class="text-2xl font-black tabular-nums text-warmAir leading-none">35°C</span>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button
+              id="rightMinusBtn"
+              type="button"
+              aria-label="降低右區氣溫 1 度"
+              class="shrink-0 w-11 h-11 rounded-xl bg-straw-50 border border-straw-300 text-ink-900 text-xl font-black shadow-sm active:scale-90 active:bg-straw-200 transition-transform flex items-center justify-center cursor-pointer select-none"
+            >
+              －
+            </button>
+            <input
+              id="rightTempSlider"
+              type="range"
+              min="10"
+              max="35"
+              step="1"
+              value="35"
+              aria-label="右區氣溫滑桿"
+              class="temp-slider flex-1 bg-gradient-to-r from-[#3B82A6] via-[#E8C97E] to-[#D95B43] text-[#D95B43]"
+            />
+            <button
+              id="rightPlusBtn"
+              type="button"
+              aria-label="提高右區氣溫 1 度"
+              class="shrink-0 w-11 h-11 rounded-xl bg-straw-50 border border-straw-300 text-ink-900 text-xl font-black shadow-sm active:scale-90 active:bg-straw-200 transition-transform flex items-center justify-center cursor-pointer select-none"
+            >
+              ＋
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 5. 底部「三句話重點整理卡」（支援手機點擊展開/收合） -->
+    <section aria-label="三句話重點整理卡" class="bg-straw-50 rounded-2xl border border-straw-300 shadow-[0_4px_18px_rgba(120,99,68,0.08)] overflow-hidden">
+      <button
+        id="summaryToggleBtn"
+        type="button"
+        aria-expanded="true"
+        aria-controls="summaryContent"
+        class="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-straw-100 transition-colors"
+      >
+        <span class="text-base font-black text-ink-900 flex items-center gap-2">
+          <span class="inline-block w-1.5 h-5 rounded-full bg-straw-500"></span>
+          三句話看懂原理
+        </span>
+        <span id="summaryChevron" class="text-sm font-bold text-ink-500 transition-transform duration-200">
+          收合 ▲
+        </span>
+      </button>
+
+      <div id="summaryContent" class="px-3.5 pb-3.5 sm:px-4 sm:pb-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          <!-- 重點 1 -->
+          <div class="rounded-xl bg-straw-100 border border-straw-300/80 p-3.5">
+            <div class="font-black text-ink-900 text-base mb-1">① 看溫度</div>
+            <p class="text-[15px] sm:text-base text-ink-900 leading-[1.65]">
+              <span class="font-bold text-warmAir">熱空氣</span>變輕而上升，<span class="font-bold text-coolAir">冷空氣</span>變重而下沉。
+            </p>
+          </div>
+          <!-- 重點 2 -->
+          <div class="rounded-xl bg-straw-100 border border-straw-300/80 p-3.5">
+            <div class="font-black text-ink-900 text-base mb-1">② 看氣壓</div>
+            <p class="text-[15px] sm:text-base text-ink-900 leading-[1.65]">
+              上升處成「<span class="font-bold text-warmAir">地面低壓 L</span>」，下沉處成「<span class="font-bold text-coolAir">地面高壓 H</span>」，高空氣壓與地面相反。
+            </p>
+          </div>
+          <!-- 重點 3 -->
+          <div class="rounded-xl bg-straw-100 border border-straw-300/80 p-3.5">
+            <div class="font-black text-ink-900 text-base mb-1">③ 看風向</div>
+            <p class="text-[15px] sm:text-base text-ink-900 leading-[1.65]">
+              風永遠從「<span class="font-bold text-coolAir">高氣壓 H</span>」吹向「<span class="font-bold text-warmAir">低氣壓 L</span>」，形成完整熱力環流。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁尾署名 -->
+    <footer class="text-center py-2 text-sm font-medium text-ink-500 tracking-wide">
+      花蓮女中 YBC製作
+    </footer>
+
+  </div>
+
+  <script>
+    /**
+     * 熱力環流簡化模擬主程式（手機直式與觸控優化版）
+     * 包含：高解析度自適應畫布、四種情境切換、滑桿與加減按鈕同步、
+     * 暫停/播放定格、即時風向狀態列與粒子循環動畫。
+     */
+    (function () {
+      // DOM 元素取得
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvas-container');
+
+      const leftSlider = document.getElementById('leftTempSlider');
+      const rightSlider = document.getElementById('rightTempSlider');
+      const leftTempDisplay = document.getElementById('leftTempDisplay');
+      const rightTempDisplay = document.getElementById('rightTempDisplay');
+      const leftLabel = document.getElementById('leftLabel');
+      const rightLabel = document.getElementById('rightLabel');
+      const leftBadge = document.getElementById('leftBadge');
+      const rightBadge = document.getElementById('rightBadge');
+      const leftMinusBtn = document.getElementById('leftMinusBtn');
+      const leftPlusBtn = document.getElementById('leftPlusBtn');
+      const rightMinusBtn = document.getElementById('rightMinusBtn');
+      const rightPlusBtn = document.getElementById('rightPlusBtn');
+
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      const togglePlayBtn = document.getElementById('togglePlayBtn');
+      const playIcon = document.getElementById('playIcon');
+      const playText = document.getElementById('playText');
+
+      const statusIcon = document.getElementById('statusIcon');
+      const statusText = document.getElementById('statusText');
+      const diffBadge = document.getElementById('diffBadge');
+
+      const summaryToggleBtn = document.getElementById('summaryToggleBtn');
+      const summaryContent = document.getElementById('summaryContent');
+      const summaryChevron = document.getElementById('summaryChevron');
+
+      // 模擬狀態
+      const state = {
+        leftTemp: 15,
+        rightTemp: 35,
+        mode: 'default',
+        leftZoneName: '左區',
+        rightZoneName: '右區',
+        isCoastal: false,
+        isNight: false,
+        isPaused: false,
+        smoothDiff: 20, // rightTemp - leftTemp 的平滑值
+        time: 0,
+      };
+
+      // 四種預設情境
+      const PRESETS = {
+        default: {
+          leftTemp: 15,
+          rightTemp: 35,
+          leftZoneName: '左區',
+          rightZoneName: '右區',
+          isCoastal: false,
+          isNight: false,
+        },
+        seabreeze: {
+          leftTemp: 34,
+          rightTemp: 22,
+          leftZoneName: '陸地',
+          rightZoneName: '海洋',
+          isCoastal: true,
+          isNight: false,
+        },
+        landbreeze: {
+          leftTemp: 18,
+          rightTemp: 26,
+          leftZoneName: '陸地',
+          rightZoneName: '海洋',
+          isCoastal: true,
+          isNight: true,
+        },
+        equal: {
+          leftTemp: 25,
+          rightTemp: 25,
+          leftZoneName: '左區',
+          rightZoneName: '右區',
+          isCoastal: false,
+          isNight: false,
+        },
+      };
+
+      // 空氣粒子陣列
+      const PARTICLE_COUNT = 68;
+      const particles = [];
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push({
+          t: Math.random(),
+          offset: (Math.random() - 0.5) * 20,
+          size: 2.4 + Math.random() * 2.0,
+          rx: 0.08 + Math.random() * 0.84,
+          ry: 0.18 + Math.random() * 0.56,
+          vx: (Math.random() - 0.5) * 0.0007,
+          vy: (Math.random() - 0.5) * 0.0007,
+        });
+      }
+
+      // 畫布邏輯尺寸與響應式參數
+      let width = 360;
+      let height = 255;
+
+      /**
+       * 依容器尺寸與裝置像素比調整畫布，確保手機高解析度螢幕清晰不模糊
+       */
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(280, Math.round(rect.width));
+        height = Math.max(220, Math.round(rect.height));
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      /**
+       * 依溫度回傳高對比暖系協調色票
+       */
+      function getTempColor(temp) {
+        if (temp <= 20) return { text: 'text-coolAir', bg: 'bg-coolAir', hex: '#3B82A6' };
+        if (temp >= 27) return { text: 'text-warmAir', bg: 'bg-warmAir', hex: '#D95B43' };
+        return { text: 'text-straw-600', bg: 'bg-straw-500', hex: '#C9963B' };
+      }
+
+      /**
+       * 更新即時一句話狀態列
+       */
+      function updateStatusBar() {
+        const diff = state.rightTemp - state.leftTemp;
+        const absDiff = Math.abs(diff);
+        diffBadge.textContent = `溫差 ${absDiff}°C`;
+
+        if (absDiff === 0) {
+          statusIcon.textContent = '⚖️';
+          statusText.textContent = '兩地溫度相同，氣壓平衡・無風';
+          return;
+        }
+
+        let strengthLabel = '微風';
+        if (absDiff >= 14) strengthLabel = '強風';
+        else if (absDiff >= 7) strengthLabel = '中風';
+
+        if (state.isCoastal) {
+          if (diff < 0) {
+            // 左陸地熱、右海洋冷 -> 海風（由海吹向陸）
+            statusIcon.textContent = '🌊';
+            statusText.textContent = `地面吹「海風」：由海洋吹向陸地（${strengthLabel}）`;
+          } else {
+            // 左陸地冷、右海洋熱 -> 陸風（由陸吹向海）
+            statusIcon.textContent = '🌙';
+            statusText.textContent = `地面吹「陸風」：由陸地吹向海洋（${strengthLabel}）`;
+          }
+        } else {
+          if (diff > 0) {
+            statusIcon.textContent = '💨';
+            statusText.textContent = `地面風由「${state.leftZoneName}」吹向「${state.rightZoneName}」（${strengthLabel}）`;
+          } else {
+            statusIcon.textContent = '💨';
+            statusText.textContent = `地面風由「${state.rightZoneName}」吹向「${state.leftZoneName}」（${strengthLabel}）`;
+          }
+        }
+      }
+
+      /**
+       * 同步滑桿、文字與狀態列 UI
+       */
+      function updateControlsUI() {
+        leftSlider.value = state.leftTemp;
+        rightSlider.value = state.rightTemp;
+
+        leftTempDisplay.textContent = `${state.leftTemp}°C`;
+        rightTempDisplay.textContent = `${state.rightTemp}°C`;
+
+        leftLabel.textContent = `${state.leftZoneName}氣溫`;
+        rightLabel.textContent = `${state.rightZoneName}氣溫`;
+
+        const lc = getTempColor(state.leftTemp);
+        const rc = getTempColor(state.rightTemp);
+
+        leftTempDisplay.className = `text-2xl font-black tabular-nums leading-none ${lc.text}`;
+        rightTempDisplay.className = `text-2xl font-black tabular-nums leading-none ${rc.text}`;
+
+        leftBadge.className = `inline-block w-3.5 h-3.5 rounded-full ${lc.bg}`;
+        rightBadge.className = `inline-block w-3.5 h-3.5 rounded-full ${rc.bg}`;
+
+        leftSlider.style.color = lc.hex;
+        rightSlider.style.color = rc.hex;
+
+        updateStatusBar();
+      }
+
+      /**
+       * 更新情境按鈕選中外觀
+       */
+      function updatePresetButtons(activeKey) {
+        presetBtns.forEach((btn) => {
+          const isSelected = btn.dataset.preset === activeKey;
+          if (isSelected) {
+            btn.className =
+              'preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-500 text-white border-straw-600';
+          } else {
+            btn.className =
+              'preset-btn min-h-[48px] px-2.5 py-2 rounded-xl text-[15px] font-bold border transition-all duration-150 shadow-sm active:scale-[0.97] cursor-pointer flex items-center justify-center text-center leading-tight bg-straw-50 text-ink-900 border-straw-300 hover:bg-straw-200';
+          }
+        });
+      }
+
+      /**
+       * 套用情境預設值
+       */
+      function applyPreset(key) {
+        const preset = PRESETS[key];
+        if (!preset) return;
+        state.mode = key;
+        state.leftTemp = preset.leftTemp;
+        state.rightTemp = preset.rightTemp;
+        state.leftZoneName = preset.leftZoneName;
+        state.rightZoneName = preset.rightZoneName;
+        state.isCoastal = preset.isCoastal;
+        state.isNight = preset.isNight;
+        updateControlsUI();
+        updatePresetButtons(key);
+      }
+
+      /**
+       * 調整單側溫度（含邊界限制 10~35°C）
+       */
+      function adjustTemp(side, delta) {
+        if (side === 'left') {
+          state.leftTemp = Math.max(10, Math.min(35, state.leftTemp + delta));
+        } else {
+          state.rightTemp = Math.max(10, Math.min(35, state.rightTemp + delta));
+        }
+        updateControlsUI();
+        updatePresetButtons(null);
+      }
+
+      // 綁定情境按鈕
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // 綁定滑桿
+      leftSlider.addEventListener('input', (e) => {
+        state.leftTemp = Number(e.target.value);
+        updateControlsUI();
+        updatePresetButtons(null);
+      });
+      rightSlider.addEventListener('input', (e) => {
+        state.rightTemp = Number(e.target.value);
+        updateControlsUI();
+        updatePresetButtons(null);
+      });
+
+      // 綁定 44x44px 微調按鈕
+      leftMinusBtn.addEventListener('click', () => adjustTemp('left', -1));
+      leftPlusBtn.addEventListener('click', () => adjustTemp('left', 1));
+      rightMinusBtn.addEventListener('click', () => adjustTemp('right', -1));
+      rightPlusBtn.addEventListener('click', () => adjustTemp('right', 1));
+
+      // 綁定暫停 / 播放按鈕
+      togglePlayBtn.addEventListener('click', () => {
+        state.isPaused = !state.isPaused;
+        if (state.isPaused) {
+          playIcon.textContent = '▶';
+          playText.textContent = '播放';
+          togglePlayBtn.classList.add('bg-straw-200', 'border-straw-500');
+        } else {
+          playIcon.textContent = '⏸';
+          playText.textContent = '暫停';
+          togglePlayBtn.classList.remove('bg-straw-200', 'border-straw-500');
+        }
+      });
+
+      // 綁定重點卡展開 / 收合
+      summaryToggleBtn.addEventListener('click', () => {
+        const isExpanded = summaryToggleBtn.getAttribute('aria-expanded') === 'true';
+        summaryToggleBtn.setAttribute('aria-expanded', String(!isExpanded));
+        summaryContent.classList.toggle('hidden', isExpanded);
+        summaryChevron.textContent = isExpanded ? '展開 ▼' : '收合 ▲';
+      });
+
+      /**
+       * 繪製圓角矩形工具
+       */
+      function drawRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      /**
+       * 取得目前畫布寬度對應的響應式排版參數（確保 360px~430px 手機不重疊、不截斷）
+       */
+      function getLayoutMetrics() {
+        const isCompact = width < 460;
+        const groundH = isCompact ? 52 : 64;
+        const groundY = height - groundH;
+        const topY = isCompact ? 46 : 58;
+        const bottomY = groundY - (isCompact ? 24 : 30);
+        const leftX = width * (isCompact ? 0.21 : 0.22);
+        const rightX = width * (isCompact ? 0.79 : 0.78);
+        return { isCompact, groundH, groundY, topY, bottomY, leftX, rightX };
+      }
+
+      /**
+       * 繪製天空背景與高空參考線（調和麥稈黃暖色系）
+       */
+      function drawSky(m) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, m.groundY);
+        if (state.isNight) {
+          skyGrad.addColorStop(0, '#2B3440');
+          skyGrad.addColorStop(1, '#444C56');
+        } else {
+          skyGrad.addColorStop(0, '#DCEAF2');
+          skyGrad.addColorStop(0.65, '#F2F0E4');
+          skyGrad.addColorStop(1, '#F8EED8');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, m.groundY);
+
+        // 高空虛線
+        ctx.save();
+        ctx.strokeStyle = state.isNight ? 'rgba(255,251,240,0.18)' : 'rgba(120,99,68,0.22)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(12, m.topY);
+        ctx.lineTo(width - 12, m.topY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 左上角高空小標籤
+        ctx.save();
+        ctx.font = `700 ${m.isCompact ? 11 : 12}px "Iansui", "Noto Sans TC", sans-serif`;
+        ctx.fillStyle = state.isNight ? 'rgba(247,238,214,0.85)' : '#786344';
+        ctx.textAlign = 'left';
+        ctx.fillText('▲ 高空', 10, m.isCompact ? 18 : 22);
+        ctx.restore();
+      }
+
+      /**
+       * 繪製地表（海陸風顯示山丘、房屋剪影與動態海浪；一般模式顯示溫色地表）
+       */
+      function drawGround(m) {
+        const midX = width / 2;
+
+        const getSurfaceFill = (temp) => {
+          const ratio = (temp - 10) / 25;
+          const r = Math.round(135 + ratio * 108);
+          const g = Math.round(188 - ratio * 68);
+          const b = Math.round(232 - ratio * 142);
+          return `rgb(${r}, ${g}, ${b})`;
+        };
+
+        if (state.isCoastal) {
+          // 左側：陸地底色
+          ctx.fillStyle = state.isNight ? '#5C5142' : '#CFAF7B';
+          ctx.fillRect(0, m.groundY, midX, m.groundH);
+
+          // 陸地簡約山丘剪影
+          ctx.fillStyle = state.isNight ? '#4F6238' : '#8BA364';
+          ctx.beginPath();
+          ctx.moveTo(0, m.groundY);
+          ctx.quadraticCurveTo(midX * 0.32, m.groundY - (m.isCompact ? 14 : 20), midX * 0.62, m.groundY - 2);
+          ctx.quadraticCurveTo(midX * 0.82, m.groundY - 7, midX - 2, m.groundY);
+          ctx.lineTo(midX, m.groundY + 12);
+          ctx.lineTo(0, m.groundY + 12);
+          ctx.closePath();
+          ctx.fill();
+
+          // 陸地簡約小房屋剪影（增加海陸辨識度）
+          const hx = midX * 0.72;
+          const hy = m.groundY - 2;
+          const hs = m.isCompact ? 0.82 : 1;
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.scale(hs, hs);
+          ctx.fillStyle = state.isNight ? '#4A3F33' : '#9C7348';
+          ctx.fillRect(-9, -11, 18, 11);
+          // 屋頂
+          ctx.fillStyle = state.isNight ? '#332A20' : '#B86B35';
+          ctx.beginPath();
+          ctx.moveTo(-12, -11);
+          ctx.lineTo(0, -20);
+          ctx.lineTo(12, -11);
+          ctx.closePath();
+          ctx.fill();
+          // 夜晚點亮小窗戶
+          ctx.fillStyle = state.isNight ? '#FDE047' : '#FFFBF0';
+          ctx.fillRect(-3, -8, 6, 5);
+          ctx.restore();
+
+          // 右側：海洋漸層（溫和調和海藍）
+          const seaGrad = ctx.createLinearGradient(midX, m.groundY, midX, height);
+          seaGrad.addColorStop(0, state.isNight ? '#2B5B78' : '#5EA2C4');
+          seaGrad.addColorStop(1, state.isNight ? '#1D4159' : '#3B82A6');
+          ctx.fillStyle = seaGrad;
+          ctx.fillRect(midX, m.groundY, midX, m.groundH);
+
+          // 動態海浪與波光
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let x = midX + 6; x < width - 6; x += 4) {
+            const waveY = m.groundY + 7 + Math.sin(x * 0.065 + state.time * 2.6) * 2.4;
+            if (x === midX + 6) ctx.moveTo(x, waveY);
+            else ctx.lineTo(x, waveY);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let x = midX + 16; x < width - 16; x += 6) {
+            const waveY = m.groundY + 17 + Math.cos(x * 0.055 - state.time * 2.0) * 1.8;
+            if (x === midX + 16) ctx.moveTo(x, waveY);
+            else ctx.lineTo(x, waveY);
+          }
+          ctx.stroke();
+        } else {
+          // 一般模式：左右溫色地表
+          ctx.fillStyle = getSurfaceFill(state.leftTemp);
+          ctx.fillRect(0, m.groundY, midX, m.groundH);
+
+          ctx.fillStyle = getSurfaceFill(state.rightTemp);
+          ctx.fillRect(midX, m.groundY, midX, m.groundH);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(midX, m.groundY);
+          ctx.lineTo(midX, height);
+          ctx.stroke();
+        }
+
+        // 地表上緣邊線
+        ctx.strokeStyle = 'rgba(44,36,27,0.14)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, m.groundY);
+        ctx.lineTo(width, m.groundY);
+        ctx.stroke();
+
+        // 地表區域名稱與溫度標示
+        const drawZoneLabel = (cx, name, temp) => {
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `700 ${m.isCompact ? 14 : 16}px "Iansui", "Noto Sans TC", sans-serif`;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.shadowColor = 'rgba(0,0,0,0.4)';
+          ctx.shadowBlur = 4;
+          ctx.fillText(`${name} ${temp}°C`, cx, m.groundY + m.groundH * 0.56);
+          ctx.restore();
+        };
+
+        drawZoneLabel(width * 0.25, state.leftZoneName, state.leftTemp);
+        drawZoneLabel(width * 0.75, state.rightZoneName, state.rightTemp);
+      }
+
+      /**
+       * 繪製太陽或彎月（冷側下沉晴朗）
+       */
+      function drawSun(cx, cy, alpha, isCompact) {
+        if (alpha <= 0.02) return;
+        const r = isCompact ? 10 : 13;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        if (state.isNight) {
+          ctx.fillStyle = '#FDE68A';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r + 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1E293B';
+          ctx.beginPath();
+          ctx.arc(cx + 5, cy - 3, r - 1, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const glow = ctx.createRadialGradient(cx, cy, r * 0.4, cx, cy, r * 2);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0.95)');
+          glow.addColorStop(0.55, 'rgba(251, 191, 36, 0.35)');
+          glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#F59E0B';
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      /**
+       * 繪製動態膨脹積雲（暖空氣上升側）
+       */
+      function drawCloud(cx, cy, alpha, scale) {
+        if (alpha <= 0.02) return;
+        // 微微呼吸膨脹感
+        const pulse = 1 + Math.sin(state.time * 2.2) * 0.03;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy);
+        ctx.scale(scale * pulse, scale * pulse);
+
+        ctx.fillStyle = state.isNight ? '#CBD5E1' : '#FFFFFF';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 2;
+
+        ctx.beginPath();
+        ctx.arc(-20, 5, 13, 0, Math.PI * 2);
+        ctx.arc(-5, -4, 18, 0, Math.PI * 2);
+        ctx.arc(13, -1, 15, 0, Math.PI * 2);
+        ctx.arc(24, 6, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /**
+       * 繪製氣流箭頭與標籤膠囊
+       */
+      function drawFlowArrow(x1, y1, x2, y2, color, lineWidth, label, labelOffset, isCompact) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = (isCompact ? 9 : 11) + lineWidth * 1.05;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.62), y2 - Math.sin(angle) * (headLen * 0.62));
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label) {
+          const mx = (x1 + x2) / 2 + (labelOffset ? labelOffset.x : 0);
+          const my = (y1 + y2) / 2 + (labelOffset ? labelOffset.y : 0);
+          ctx.font = `700 ${isCompact ? 11.5 : 13}px "Iansui", "Noto Sans TC", sans-serif`;
+          const textW = ctx.measureText(label).width;
+          const padX = isCompact ? 6 : 8;
+          const boxW = textW + padX * 2;
+          const boxH = isCompact ? 20 : 23;
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.4;
+          drawRoundRect(mx - boxW / 2, my - boxH / 2, boxW, boxH, boxH / 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, mx, my + 0.5);
+        }
+        ctx.restore();
+      }
+
+      /**
+       * 繪製高低氣壓徽章（手機小螢幕自動改用精簡文字「高壓 H / 低壓 L」，避免重疊）
+       */
+      function drawPressureBadge(cx, cy, type, isSurface, alpha, isCompact) {
+        if (alpha <= 0.02) return;
+        const isHigh = type === 'H';
+        const color = isHigh ? '#3B82A6' : '#D95B43';
+        const bgColor = isHigh ? 'rgba(240, 248, 252, 0.96)' : 'rgba(255, 246, 242, 0.96)';
+        const label = isCompact
+          ? (isHigh ? '高壓 H' : '低壓 L')
+          : (isHigh ? '高氣壓 H' : '低氣壓 L');
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const fontSize = isSurface ? (isCompact ? 13 : 15) : (isCompact ? 11.5 : 13);
+        ctx.font = `900 ${fontSize}px "Iansui", "Noto Sans TC", sans-serif`;
+
+        const textW = ctx.measureText(label).width;
+        const padX = isSurface ? (isCompact ? 9 : 12) : (isCompact ? 7 : 10);
+        const boxW = textW + padX * 2;
+        const boxH = isSurface ? (isCompact ? 24 : 30) : (isCompact ? 20 : 24);
+
+        ctx.fillStyle = bgColor;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = isSurface ? 2 : 1.5;
+        ctx.shadowColor = 'rgba(0,0,0,0.08)';
+        ctx.shadowBlur = 5;
+        drawRoundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, boxH / 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, cx, cy + 0.5);
+        ctx.restore();
+      }
+
+      /**
+       * 計算粒子在封閉熱力環流路徑上的座標與顏色
+       */
+      function getLoopPosition(t, warmIsRight, offset, m) {
+        const warmX = warmIsRight ? m.rightX : m.leftX;
+        const coldX = warmIsRight ? m.leftX : m.rightX;
+        const spread = m.isCompact ? 0.48 : 0.62;
+
+        let x, y, heat;
+        if (t < 0.22) {
+          const p = t / 0.22;
+          x = warmX + offset * spread;
+          y = m.bottomY - p * (m.bottomY - m.topY);
+          heat = 1 - p * 0.2;
+        } else if (t < 0.5) {
+          const p = (t - 0.22) / 0.28;
+          x = warmX + p * (coldX - warmX);
+          y = m.topY + offset * spread * 0.85;
+          heat = 0.8 - p * 0.65;
+        } else if (t < 0.72) {
+          const p = (t - 0.5) / 0.22;
+          x = coldX + offset * spread;
+          y = m.topY + p * (m.bottomY - m.topY);
+          heat = 0.15 - p * 0.15;
+        } else {
+          const p = (t - 0.72) / 0.28;
+          x = coldX + p * (warmX - coldX);
+          y = m.bottomY + offset * spread * 0.85;
+          heat = p * 1.0;
+        }
+
+        // 調和冷藍 #3B82A6 <-> 暖珊瑚紅 #D95B43
+        const r = Math.round(59 + heat * (217 - 59));
+        const g = Math.round(130 + heat * (91 - 130));
+        const b = Math.round(166 + heat * (67 - 166));
+        return { x, y, color: `rgba(${r}, ${g}, ${b}, 0.80)` };
+      }
+
+      /**
+       * 主動畫迴圈
+       */
+      function animate() {
+        const m = getLayoutMetrics();
+
+        // 若未暫停才推進時間與平滑動畫
+        if (!state.isPaused) {
+          state.time += 0.016;
+          const targetDiff = state.rightTemp - state.leftTemp;
+          state.smoothDiff += (targetDiff - state.smoothDiff) * 0.14;
+        }
+
+        const absDiff = Math.abs(state.smoothDiff);
+        const hasWind = absDiff >= 0.8;
+        const warmIsRight = state.smoothDiff > 0;
+        const strength = Math.min(1, absDiff / 20);
+
+        // 1. 繪製天空與地表
+        drawSky(m);
+        drawGround(m);
+
+        const warmX = warmIsRight ? m.rightX : m.leftX;
+        const coldX = warmIsRight ? m.leftX : m.rightX;
+
+        // 2. 繪製天氣現象（太陽/月亮 與 積雲）
+        if (hasWind) {
+          const sunAlpha = Math.min(1, absDiff / 5);
+          drawSun(coldX, m.isCompact ? 22 : 28, sunAlpha, m.isCompact);
+
+          const cloudAlpha = Math.max(0, Math.min(0.95, (absDiff - 3) / 9));
+          const baseScale = m.isCompact ? 0.56 : 0.76;
+          const cloudScale = baseScale + strength * (m.isCompact ? 0.24 : 0.34);
+          drawCloud(warmX, m.isCompact ? 24 : 30, cloudAlpha, cloudScale);
+        }
+
+        // 3. 更新與繪製空氣粒子
+        const speed = 0.0012 + strength * 0.0044;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (hasWind) {
+            if (!state.isPaused) {
+              p.t = (p.t + speed) % 1;
+            }
+            const pos = getLoopPosition(p.t, warmIsRight, p.offset, m);
+            ctx.fillStyle = pos.color;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, m.isCompact ? p.size * 0.88 : p.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            if (!state.isPaused) {
+              p.rx += p.vx;
+              p.ry += p.vy;
+              if (p.rx < 0.06 || p.rx > 0.94) p.vx *= -1;
+              if (p.ry < 0.16 || p.ry > 0.72) p.vy *= -1;
+            }
+            ctx.fillStyle = state.isNight
+              ? 'rgba(203, 213, 225, 0.55)'
+              : 'rgba(100, 116, 139, 0.45)';
+            ctx.beginPath();
+            ctx.arc(p.rx * width, p.ry * height, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 4. 繪製氣流箭頭與高低氣壓徽章
+        if (hasWind) {
+          const arrowWidth = (m.isCompact ? 2.2 : 2.6) + strength * (m.isCompact ? 2.8 : 3.4);
+          const badgeAlpha = Math.min(1, absDiff / 3);
+          const vPad = m.isCompact ? 16 : 22;
+          const hPad = m.isCompact ? 40 : 56;
+
+          // 暖空氣上升
+          drawFlowArrow(
+            warmX, m.bottomY - vPad,
+            warmX, m.topY + vPad,
+            '#D95B43', arrowWidth,
+            m.isCompact ? '暖上升' : '暖空氣上升',
+            { x: 0, y: 0 }, m.isCompact
+          );
+
+          // 冷空氣下沉
+          drawFlowArrow(
+            coldX, m.topY + vPad,
+            coldX, m.bottomY - vPad,
+            '#3B82A6', arrowWidth,
+            m.isCompact ? '冷下沉' : '冷空氣下沉',
+            { x: 0, y: 0 }, m.isCompact
+          );
+
+          // 地面風（冷側高壓 H -> 暖側低壓 L）
+          const surfDir = warmIsRight ? 1 : -1;
+          drawFlowArrow(
+            coldX + surfDir * hPad, m.bottomY,
+            warmX - surfDir * hPad, m.bottomY,
+            '#3B82A6', arrowWidth,
+            '地面風',
+            { x: 0, y: m.isCompact ? -15 : -18 }, m.isCompact
+          );
+
+          // 高空風（暖側高壓 H -> 冷側低壓 L）
+          const upperDir = warmIsRight ? -1 : 1;
+          drawFlowArrow(
+            warmX + upperDir * (hPad - 4), m.topY,
+            coldX - upperDir * (hPad - 4), m.topY,
+            '#C9963B', arrowWidth * 0.9,
+            '高空風',
+            { x: 0, y: m.isCompact ? 15 : 18 }, m.isCompact
+          );
+
+          // 地表氣壓徽章（大字）
+          drawPressureBadge(warmX, m.bottomY + (m.isCompact ? 4 : 8), 'L', true, badgeAlpha, m.isCompact);
+          drawPressureBadge(coldX, m.bottomY + (m.isCompact ? 4 : 8), 'H', true, badgeAlpha, m.isCompact);
+
+          // 高空氣壓徽章（與地面相反）
+          drawPressureBadge(warmX, m.topY, 'H', false, badgeAlpha, m.isCompact);
+          drawPressureBadge(coldX, m.topY, 'L', false, badgeAlpha, m.isCompact);
+        } else {
+          // 無風平衡提示
+          ctx.save();
+          const msg = '氣壓平衡，無明顯風向';
+          ctx.font = `700 ${m.isCompact ? 15 : 18}px "Iansui", "Noto Sans TC", sans-serif`;
+          const textW = ctx.measureText(msg).width;
+          const boxW = textW + (m.isCompact ? 28 : 40);
+          const boxH = m.isCompact ? 40 : 48;
+          const cx = width / 2;
+          const cy = m.groundY / 2;
+
+          ctx.fillStyle = 'rgba(255, 251, 240, 0.95)';
+          ctx.strokeStyle = '#DFC99B';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = 'rgba(70,54,33,0.08)';
+          ctx.shadowBlur = 10;
+          drawRoundRect(cx - boxW / 2, cy - boxH / 2, boxW, boxH, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#463621';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(msg, cx, cy + 1);
+          ctx.restore();
+        }
+
+        // 若為暫停狀態，在右上角顯示柔和「已定格」提示
+        if (state.isPaused) {
+          ctx.save();
+          const tag = '⏸ 已暫停定格';
+          ctx.font = `700 ${m.isCompact ? 11 : 12}px "Iansui", "Noto Sans TC", sans-serif`;
+          const tw = ctx.measureText(tag).width + 16;
+          ctx.fillStyle = 'rgba(70, 54, 33, 0.80)';
+          drawRoundRect(width - tw - 10, 10, tw, 24, 12);
+          ctx.fill();
+          ctx.fillStyle = '#FFFBF0';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, width - tw / 2 - 10, 22.5);
+          ctx.restore();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // 初始化與事件監聽
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = function () {
+        resizeCanvas();
+        applyPreset('default');
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
