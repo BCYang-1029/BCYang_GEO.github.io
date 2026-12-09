@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地理課互動：3D 地球自轉與行星風系</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Font: Inter & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* 自訂拉桿樣式，提升滑鼠與手機觸控手感 */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #cbd5e1 0%, #6366f1 50%, #ec4899 100%);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+            margin-top: -7px;
+            transition: transform 0.12s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        #globe-wrapper {
+            background: radial-gradient(circle at 50% 45%, #1e293b 0%, #0f172a 75%, #020617 100%);
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #globe-wrapper canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        #globe-wrapper canvas:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="min-h-screen py-3 px-2 sm:py-5 sm:px-4">
+
+    <main class="max-w-4xl mx-auto bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+
+        <!-- ==================== 1. 頂部標題與三步驟教學切換 ==================== -->
+        <header class="px-4 py-4 sm:px-6 border-b border-slate-200 bg-slate-50/80">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight">
+                        🌍 3D 地球自轉與行星風系
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        觀察地球由西向東自轉時，轉速越高、科氏力偏轉越明顯，並於平衡後形成全球六大風帶！
+                    </p>
+                </div>
+
+                <!-- 顯示開關 -->
+                <div class="flex items-center gap-2.5 self-start sm:self-center">
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer select-none">
+                        <input type="checkbox" id="chk-names" checked class="w-4 h-4 accent-indigo-600 rounded">
+                        <span>顯示風帶名稱</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer select-none">
+                        <input type="checkbox" id="chk-forces" checked class="w-4 h-4 accent-indigo-600 rounded">
+                        <span>受力箭頭</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 三步驟引導按鈕 -->
+            <div class="grid grid-cols-3 gap-2 mt-4">
+                <button id="step-1" class="step-btn px-2.5 py-2.5 rounded-xl border-2 text-left transition-all border-slate-200 bg-white hover:bg-slate-50">
+                    <div class="text-[11px] font-bold text-slate-400">STEP 1</div>
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-800">不自轉（0%）</div>
+                </button>
+                <button id="step-2" class="step-btn px-2.5 py-2.5 rounded-xl border-2 text-left transition-all border-indigo-500 bg-indigo-50/80 shadow-sm">
+                    <div class="text-[11px] font-bold text-indigo-500">STEP 2</div>
+                    <div class="text-xs sm:text-sm font-extrabold text-indigo-900">正常自轉（100%）</div>
+                </button>
+                <button id="step-3" class="step-btn px-2.5 py-2.5 rounded-xl border-2 text-left transition-all border-slate-200 bg-white hover:bg-slate-50">
+                    <div class="text-[11px] font-bold text-slate-400">STEP 3</div>
+                    <div class="text-xs sm:text-sm font-extrabold text-slate-800">隨堂考（藏名稱）</div>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== 2. 地球自轉速度拉桿（轉速 ➔ 偏轉程度） ==================== -->
+        <section class="px-4 pt-4 sm:px-6">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex items-center justify-between sm:w-48 shrink-0">
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-800">🌀 地球自轉速度</span>
+                    <span id="speed-val" class="text-xs font-black px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">100% (偏轉 49°)</span>
+                </div>
+                <div class="flex-1 flex flex-col">
+                    <input type="range" id="speed-slider" min="0" max="200" value="100" class="w-full">
+                    <div class="flex justify-between text-[11px] font-bold text-slate-500 mt-1">
+                        <span>0% 靜止（不偏轉）</span>
+                        <span class="text-indigo-600">100% 地球正常轉速</span>
+                        <span class="text-pink-600">200% 超快自轉（極大偏轉）</span>
+                    </div>
+                </div>
+                <button id="btn-play" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-800 hover:bg-slate-900 text-white transition active:scale-95 shrink-0">
+                    ⏸ 暫停自轉
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== 3. 主 3D 球體畫布 ==================== -->
+        <section class="p-4 sm:p-6">
+            <div id="globe-wrapper" class="relative w-full h-[430px] sm:h-[510px] rounded-2xl border-2 border-slate-200 overflow-hidden shadow-inner">
+                <!-- Three.js Canvas 掛載處 -->
+
+                <!-- 浮動 2D 標籤層（投影自 3D 座標，保持字體銳利） -->
+                <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                <!-- 左上角：一鍵視角切換（觀察自轉方向最直覺） -->
+                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
+                    <button id="view-front" class="view-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-indigo-600 text-white shadow-md transition">
+                        🌐 全球正面
+                    </button>
+                    <button id="view-north" class="view-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-900/75 text-slate-200 hover:bg-slate-800 border border-white/15 backdrop-blur-sm transition">
+                        ⬆️ 北極俯視 (逆時針)
+                    </button>
+                    <button id="view-south" class="view-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-900/75 text-slate-200 hover:bg-slate-800 border border-white/15 backdrop-blur-sm transition">
+                        ⬇️ 南極俯視 (順時針)
+                    </button>
+                </div>
+
+                <!-- 右上角操作提示 -->
+                <div class="hidden sm:block absolute top-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/70 text-slate-200 text-[11px] font-bold border border-white/10 backdrop-blur-sm pointer-events-none">
+                    👆 拖曳旋轉地球 ｜ 點擊風帶看詳解
+                </div>
+
+                <!-- 左下角自轉方向小指示 -->
+                <div id="spin-indicator" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-slate-900/75 text-sky-300 text-[11px] sm:text-xs font-bold border border-sky-400/25 backdrop-blur-sm pointer-events-none">
+                    ↻ 自轉方向：由西向東（左 ➔ 右）
+                </div>
+            </div>
+
+            <!-- 快速選擇風帶按鈕列（手機與電腦都能精準點選 6 大風帶） -->
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-3" id="belt-selector-bar">
+                <!-- 由 JS 動態產生 -->
+            </div>
+
+            <!-- ==================== 4. 單一風帶拆解卡片 ==================== -->
+            <div id="belt-detail-card" class="mt-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/50 p-4 transition-all">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2">
+                        <span id="detail-badge" class="px-2.5 py-1 rounded-lg text-xs font-black bg-indigo-600 text-white">北半球 30°N ➔ 0°</span>
+                        <h2 id="detail-title" class="text-base sm:text-lg font-black text-slate-900">東北信風帶（穩定吹東北風）</h2>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-white border border-indigo-200 text-indigo-700">
+                        口訣：北右南左、達平衡就停止偏轉
+                    </span>
+                </div>
+
+                <!-- 三步驟白話推導 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-3 text-xs sm:text-sm">
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                        <div class="text-[11px] font-bold text-blue-600 mb-0.5">① 原本方向（高壓 ➔ 低壓）</div>
+                        <div id="detail-step1" class="font-bold text-slate-800"></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                        <div class="text-[11px] font-bold text-fuchsia-600 mb-0.5">② 地球自轉產生科氏力</div>
+                        <div id="detail-step2" class="font-bold text-slate-800"></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+                        <div class="text-[11px] font-bold text-emerald-600 mb-0.5">③ 達平衡停止偏轉 ➔ 穩定風向</div>
+                        <div id="detail-step3" class="font-bold text-slate-800"></div>
+                    </div>
+                </div>
+
+                <!-- 隨堂測驗互動答題區（僅於隨堂考／隱藏名稱模式顯示） -->
+                <div id="quiz-panel" class="hidden mt-3 bg-white rounded-xl p-3.5 border-2 border-indigo-200 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div class="text-xs sm:text-sm font-extrabold text-indigo-900">
+                            🎯 隨堂測驗：請選出此風帶的「實際風向」
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="quiz-progress" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">已答對 0 / 6</span>
+                            <button id="btn-quiz-random" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-800 transition active:scale-95">
+                                🎲 隨機抽題
+                            </button>
+                        </div>
+                    </div>
+                    <div id="quiz-options" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <!-- 由 JS 動態產生選項按鈕 -->
+                    </div>
+                    <div id="quiz-feedback" class="hidden mt-2.5 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg"></div>
+                </div>
+
+                <p id="detail-note" class="mt-2.5 text-xs text-slate-600 leading-relaxed"></p>
+            </div>
+
+            <!-- 底部簡明圖例 -->
+            <div class="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-xs font-bold text-slate-600">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-orange-500 inline-block"></span>高壓帶 (H)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>低壓帶 (L)</span>
+                <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-sky-400 inline-block"></span>原方向 (H➔L)</span>
+                <span class="flex items-center gap-1.5"><span class="w-4 h-1 rounded-full bg-amber-400 inline-block"></span>偏轉後實際風向</span>
+                <span class="flex items-center gap-1.5"><span class="w-4 h-1 rounded-full bg-fuchsia-500 inline-block"></span>科氏力方向</span>
+            </div>
+        </section>
+
+    </main>
+
+<script>
+/* ============================================================================
+   3D 地球自轉與行星風系互動模擬 — 完整核心程式 (Three.js r128)
+   設計初衷：
+   1. 真實球面自轉：地球由西向東自轉 (earthGroup.rotation.y += omega * dt)，
+      北極俯視逆時針、南極俯視順時針。
+   2. 轉速連動偏轉且達平衡即停止偏轉：tan(α) ∝ 自轉速度 Ω，轉速越高偏轉越大、
+      越趨近平行緯線，達平衡後保持穩定風向，絕不會亂轉圈。
+   3. 暫停自轉時風帶氣流仍持續流動，方便老師定格地球講解風向。
+   4. 固定遠距視角、禁止縮放，支援拖曳旋轉與點擊 3D 球面風帶，並附隨堂考互動答題。
+   ============================================================================ */
+
+// 7 條標準氣壓帶（緯度由北到南）
+const LATITUDES = [
+    { deg: 90,  lat: '90°N', name: '極地高壓',   type: 'H' },
+    { deg: 60,  lat: '60°N', name: '副極地低壓', type: 'L' },
+    { deg: 30,  lat: '30°N', name: '副熱帶高壓', type: 'H' },
+    { deg: 0,   lat: '0°',   name: '赤道低壓',   type: 'L' },
+    { deg: -30, lat: '30°S', name: '副熱帶高壓', type: 'H' },
+    { deg: -60, lat: '60°S', name: '副極地低壓', type: 'L' },
+    { deg: -90, lat: '90°S', name: '極地高壓',   type: 'H' }
+];
+
+// 6 大行星風帶定義
+// latHigh / latLow: 空氣由高壓緯度出發、流向低壓緯度
+// deflectX: 受科氏力偏轉的東西方向（+1 向東/+lon，-1 向西/-lon）
+const WIND_BELTS = [
+    {
+        id: 0,
+        hemi: 'N',
+        latTop: 90, latBot: 60,
+        latHigh: 83, latLow: 63,
+        deflectX: -1,
+        shortLabel: '北極地東風',
+        rangeLabel: '北半球 90°N ➔ 60°N',
+        windName: '極地東風帶',
+        windDir: '東北風',
+        step1: '由 90°N 極地高壓 ➔ 60°N 副極地低壓（由北向南吹）',
+        step2: '北半球面向南，受地球自轉科氏力推向「右手邊（西方）」',
+        step3: '達平衡後從東北方吹來 ➔ 穩定吹「東北風」',
+        note: '從北極點俯視可清楚看見地球逆時針自轉，冷空氣向外流出並向右偏轉。'
+    },
+    {
+        id: 1,
+        hemi: 'N',
+        latTop: 60, latBot: 30,
+        latHigh: 33, latLow: 57,
+        deflectX: 1,
+        shortLabel: '北盛行西風',
+        rangeLabel: '北半球 30°N ➔ 60°N',
+        windName: '盛行西風帶',
+        windDir: '西南風',
+        step1: '由 30°N 副熱帶高壓 ➔ 60°N 副極地低壓（由南向北吹）',
+        step2: '北半球面向北，受地球自轉科氏力推向「右手邊（東方）」',
+        step3: '達平衡後從西南方吹來 ➔ 穩定吹「西南風」',
+        note: '中緯度（30°N~60°N）的盛行西風為西歐與北美西岸帶來溫暖濕潤的海洋氣流。'
+    },
+    {
+        id: 2,
+        hemi: 'N',
+        latTop: 30, latBot: 0,
+        latHigh: 27, latLow: 3,
+        deflectX: -1,
+        shortLabel: '東北信風',
+        rangeLabel: '北半球 30°N ➔ 0°',
+        windName: '東北信風帶',
+        windDir: '東北風',
+        step1: '由 30°N 副熱帶高壓 ➔ 0° 赤道低壓（由北向南吹）',
+        step2: '北半球面向南，受地球自轉科氏力推向「右手邊（西方）」',
+        step3: '達平衡後從東北方吹來 ➔ 穩定吹「東北風」',
+        note: '風向長年穩定守信，古代大航海時代帆船靠它橫渡大西洋，又稱「貿易風」。'
+    },
+    {
+        id: 3,
+        hemi: 'S',
+        latTop: 0, latBot: -30,
+        latHigh: -27, latLow: -3,
+        deflectX: -1,
+        shortLabel: '東南信風',
+        rangeLabel: '南半球 30°S ➔ 0°',
+        windName: '東南信風帶',
+        windDir: '東南風',
+        step1: '由 30°S 副熱帶高壓 ➔ 0° 赤道低壓（由南向北吹）',
+        step2: '南半球面向北，受地球自轉科氏力推向「左手邊（西方）」',
+        step3: '達平衡後從東南方吹來 ➔ 穩定吹「東南風」',
+        note: '南北半球的信風在赤道輻合上升，形成多雲多雨的赤道低壓帶（熱帶雨林氣候）。'
+    },
+    {
+        id: 4,
+        hemi: 'S',
+        latTop: -30, latBot: -60,
+        latHigh: -33, latLow: -57,
+        deflectX: 1,
+        shortLabel: '南盛行西風',
+        rangeLabel: '南半球 30°S ➔ 60°S',
+        windName: '盛行西風帶',
+        windDir: '西北風',
+        step1: '由 30°S 副熱帶高壓 ➔ 60°S 副極地低壓（由北向南吹）',
+        step2: '南半球面向南，受地球自轉科氏力推向「左手邊（東方）」',
+        step3: '達平衡後從西北方吹來 ➔ 穩定吹「西北風」',
+        note: '南半球中緯度陸地少、摩擦力小，西風極為強勁，水手稱為「咆哮西風帶」。'
+    },
+    {
+        id: 5,
+        hemi: 'S',
+        latTop: -60, latBot: -90,
+        latHigh: -83, latLow: -63,
+        deflectX: -1,
+        shortLabel: '南極地東風',
+        rangeLabel: '南半球 90°S ➔ 60°S',
+        windName: '極地東風帶',
+        windDir: '東南風',
+        step1: '由 90°S 極地高壓 ➔ 60°S 副極地低壓（由南向北吹）',
+        step2: '南半球面向北，受地球自轉科氏力推向「左手邊（西方）」',
+        step3: '達平衡後從東南方吹來 ➔ 穩定吹「東南風」',
+        note: '切換到「南極俯視」可看見地球順時針自轉，冷空氣向外吹出並向左偏轉。'
+    }
+];
+
+// --- 3D 幾何常數 ---
+const EARTH_R = 10;
+const BASE_OMEGA = 0.28; // 100% 轉速時的地球角速度 (rad/s)
+
+// --- 全域狀態 ---
+const state = {
+    speedFactor: 1.0,       // 0.0 (靜止) ~ 2.0 (200% 超快自轉)
+    selectedBelt: 2,        // 預設選中「東北信風帶」
+    showNames: true,
+    showForces: true,
+    isPlaying: true,        // 控制地球是否自轉（風帶粒子恆常流動）
+    flowPhase: 0,
+    // 攝影機球面角（固定距離、禁止縮放）
+    camYaw: 0,
+    camPitch: 0.22,
+    targetYaw: 0,
+    targetPitch: 0.22,
+    activeView: 'front',
+    // 隨堂考答題狀態
+    quizSelectedOption: null,
+    quizSolved: new Set()
+};
+
+// --- Three.js 全域物件 ---
+let scene, camera, renderer;
+let earthGroup, earthMesh, windGroup, highlightBandMesh;
+let flowParticles = [];     // 儲存每個風帶上的流動光點與其對應 3D 曲線
+let pressureLabelEls = [];  // 7 條氣壓帶浮動標籤
+let windLabelEls = [];      // 6 條風帶浮動標籤
+let lastTime = 0;
+
+// 拖曳與點擊判別狀態
+let isDragging = false;
+let pointerDownPos = { x: 0, y: 0 };
+let lastPointerPos = { x: 0, y: 0 };
+
+// ============================================================================
+// 物理與球面座標數學函式
+// ============================================================================
+
+/**
+ * 計算在給定地球自轉倍率下的「力平衡偏轉角（弧度）」
+ * tan(α) = 1.15 * speedFactor
+ * 0% -> 0° | 100% -> 49° | 200% -> 66.5°（漸近 90°，絕不轉圈）
+ */
+function getEquilibriumAngleRad(speedFactor) {
+    return Math.atan(1.15 * Math.max(0, speedFactor));
+}
+
+/**
+ * 將經緯度 (deg) 與半徑 r 轉換為 3D 球面座標
+ * +Y 為北極，lon 增加為向東（地球正面由左向右）
+ */
+function latLonToVec3(latDeg, lonDeg, r) {
+    const phi = THREE.MathUtils.degToRad(latDeg);
+    const lam = THREE.MathUtils.degToRad(lonDeg);
+    return new THREE.Vector3(
+        r * Math.cos(phi) * Math.sin(lam),
+        r * Math.sin(phi),
+        r * Math.cos(phi) * Math.cos(lam)
+    );
+}
+
+/**
+ * 產生單條風帶曲線的 3D 點列：
+ * 起點從高壓出發先沿經線直衝低壓，接著受科氏力彎曲偏轉，
+ * 達到力平衡角 α 後便停止偏轉、維持穩定方向吹向低壓。
+ */
+function buildWindCurvePoints(belt, startLonDeg, speedFactor, r) {
+    const steps = 28;
+    const eqAngle = getEquilibriumAngleRad(speedFactor);
+    const pts = [];
+
+    let curLat = belt.latHigh;
+    let curLon = startLonDeg;
+    const dLatTotal = belt.latLow - belt.latHigh;
+    const dLatStep = dLatTotal / steps;
+
+    pts.push(latLonToVec3(curLat, curLon, r));
+
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        // 前半段 (0 -> 0.52) 平滑加速偏轉，之後達力平衡停止偏轉，保持等角度穩定吹拂
+        const ramp = Math.min(1, t / 0.52);
+        const smoothRamp = ramp * ramp * (3 - 2 * ramp); // Smoothstep
+        const localAngle = eqAngle * smoothRamp;
+
+        const midLatRad = THREE.MathUtils.degToRad(curLat + dLatStep * 0.5);
+        const cosLat = Math.max(0.32, Math.cos(midLatRad)); // 避免極點附近經度過度拉長
+        const dLonStep = belt.deflectX * Math.abs(dLatStep) * Math.tan(localAngle) / cosLat;
+
+        curLat += dLatStep;
+        curLon += dLonStep;
+        pts.push(latLonToVec3(curLat, curLon, r));
+    }
+
+    return pts;
+}
+
+/**
+ * 釋放 Three.js 群組內的幾何與材質資源，避免記憶體洩漏
+ */
+function disposeGroup(group) {
+    while (group.children.length > 0) {
+        const child = group.children[0];
+        group.remove(child);
+        if (child.geometry) child.geometry.dispose();
+        if (child.material) {
+            if (Array.isArray(child.material)) {
+                child.material.forEach(m => m.dispose());
+            } else {
+                child.material.dispose();
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 3D 場景初始化
+// ============================================================================
+
+function init3D() {
+    const wrapper = document.getElementById('globe-wrapper');
+    const w = wrapper.clientWidth || 600;
+    const h = wrapper.clientHeight || 460;
+
+    scene = new THREE.Scene();
+
+    camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 200);
+    updateCameraPosition(true);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    wrapper.insertBefore(renderer.domElement, wrapper.firstChild);
+
+    // 柔和環境光與主光源
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.82);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 0.75);
+    dirLight.position.set(18, 16, 22);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.DirectionalLight(0x6366f1, 0.35);
+    rimLight.position.set(-20, -10, -15);
+    scene.add(rimLight);
+
+    // 地球主群組（隨自轉繞 Y 軸旋轉）
+    earthGroup = new THREE.Group();
+    scene.add(earthGroup);
+
+    // 1. 地球本體（搭配 Canvas 程式繪製的柔和海陸質感與經緯網格，無外部圖片依賴）
+    const earthGeo = new THREE.SphereGeometry(EARTH_R, 64, 48);
+    const earthTex = createProceduralEarthTexture();
+    const earthMat = new THREE.MeshPhongMaterial({
+        map: earthTex,
+        shininess: 14,
+        specular: new THREE.Color(0x1e3a5f)
+    });
+    earthMesh = new THREE.Mesh(earthGeo, earthMat);
+    earthGroup.add(earthMesh);
+
+    // 2. 地軸棒（突出南北極，強化自轉軸視覺）
+    const axisGeo = new THREE.CylinderGeometry(0.08, 0.08, EARTH_R * 2.38, 12);
+    const axisMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.75 });
+    const axisMesh = new THREE.Mesh(axisGeo, axisMat);
+    earthGroup.add(axisMesh);
+
+    // 3. 7 條主要氣壓帶緯線圈（H 橘色、L 天藍色）
+    LATITUDES.forEach(latInfo => {
+        if (Math.abs(latInfo.deg) === 90) {
+            // 南北極點高壓圓帽標記
+            const capGeo = new THREE.SphereGeometry(0.42, 16, 16);
+            const capMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+            const cap = new THREE.Mesh(capGeo, capMat);
+            cap.position.y = latInfo.deg > 0 ? EARTH_R : -EARTH_R;
+            earthGroup.add(cap);
+            return;
+        }
+        const phi = THREE.MathUtils.degToRad(latInfo.deg);
+        const ringR = (EARTH_R + 0.05) * Math.cos(phi);
+        const ringY = (EARTH_R + 0.05) * Math.sin(phi);
+
+        const ringPts = [];
+        for (let i = 0; i <= 96; i++) {
+            const a = (i / 96) * Math.PI * 2;
+            ringPts.push(new THREE.Vector3(ringR * Math.sin(a), ringY, ringR * Math.cos(a)));
+        }
+        const ringGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+        const color = latInfo.type === 'H' ? 0xf97316 : 0x38bdf8;
+        const ringMat = new THREE.LineBasicMaterial({
+            color,
+            transparent: true,
+            opacity: latInfo.deg === 0 ? 0.95 : 0.78
+        });
+        earthGroup.add(new THREE.Line(ringGeo, ringMat));
+    });
+
+    // 4. 淡色經線（每 30° 一條，幫助肉眼察覺地球自轉）
+    const merMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.25 });
+    for (let lon = 0; lon < 360; lon += 30) {
+        const pts = [];
+        for (let lat = -85; lat <= 85; lat += 5) {
+            pts.push(latLonToVec3(lat, lon, EARTH_R + 0.02));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        earthGroup.add(new THREE.Line(geo, merMat));
+    }
+
+    // 5. 被選中風帶的半透明高亮帶
+    highlightBandMesh = new THREE.Mesh(
+        new THREE.BufferGeometry(),
+        new THREE.MeshBasicMaterial({
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.16,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        })
+    );
+    earthGroup.add(highlightBandMesh);
+
+    // 6. 風帶箭頭與流動光點群組
+    windGroup = new THREE.Group();
+    earthGroup.add(windGroup);
+
+    // 7. 建立 2D 浮動標籤 DOM
+    createFloatingLabels();
+
+    // 8. 初次建構風系
+    rebuildWindSystem();
+
+    // 9. 綁定滑鼠與觸控拖曳旋轉＋點擊選取風帶
+    bindGlobeInteractions(renderer.domElement);
+
+    // 10. 監聽視窗尺寸變化
+    window.addEventListener('resize', handleResize);
+}
+
+/**
+ * 使用離屏 Canvas 繪製乾淨的地球表面紋理（深藍海洋＋淡綠示意陸塊，讓自轉一目了然）
+ */
+function createProceduralEarthTexture() {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    // 深海漸層底色
+    const grad = ctx.createLinearGradient(0, 0, 0, c.height);
+    grad.addColorStop(0, '#1e3a5f');
+    grad.addColorStop(0.18, '#0c4a6e');
+    grad.addColorStop(0.5, '#075985');
+    grad.addColorStop(0.82, '#0c4a6e');
+    grad.addColorStop(1, '#1e3a5f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    // 繪製柔和的示意大陸輪廓，幫助學生直覺看見球體正在自轉，同時不搶走風箭頭的視覺焦點
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
+    const blobs = [
+        // 歐亞大陸
+        [680, 140, 150, 68], [580, 155, 85, 45], [770, 195, 65, 42],
+        // 非洲
+        [555, 275, 62, 78],
+        // 北美
+        [235, 145, 92, 58],
+        // 南美
+        [320, 325, 48, 78],
+        // 澳洲
+        [845, 345, 52, 34],
+        // 格陵蘭
+        [410, 75, 36, 22]
+    ];
+    blobs.forEach(([x, y, rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 極地冰冠（柔和白色）
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+    ctx.fillRect(0, 0, c.width, 32);
+    ctx.fillRect(0, c.height - 32, c.width, 32);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+}
+
+/**
+ * 依據目前轉速與選中風帶，重建所有 3D 風箭頭、原方向虛線、科氏力箭頭與流動光點
+ */
+function rebuildWindSystem() {
+    if (!windGroup) return;
+    disposeGroup(windGroup);
+    flowParticles = [];
+
+    const speed = state.speedFactor;
+    const isZero = speed < 0.03;
+
+    // 更新選中風帶的高亮球帶
+    const selBelt = WIND_BELTS[state.selectedBelt];
+    if (highlightBandMesh.geometry) highlightBandMesh.geometry.dispose();
+    const phiStart = THREE.MathUtils.degToRad(90 - selBelt.latTop);
+    const phiLength = THREE.MathUtils.degToRad(selBelt.latTop - selBelt.latBot);
+    highlightBandMesh.geometry = new THREE.SphereGeometry(
+        EARTH_R + 0.06, 48, 12, 0, Math.PI * 2, phiStart, phiLength
+    );
+
+    WIND_BELTS.forEach((belt, idx) => {
+        const isSel = idx === state.selectedBelt;
+        // 每個風帶繞地球均勻放 6 條風流（極地放 4 條避免擁擠）
+        const count = (idx === 0 || idx === 5) ? 4 : 6;
+        const lonStep = 360 / count;
+
+        for (let k = 0; k < count; k++) {
+            const startLon = k * lonStep + (idx % 2) * (lonStep * 0.5);
+            const curvePts = buildWindCurvePoints(belt, startLon, speed, EARTH_R + 0.18);
+            const curve = new THREE.CatmullRomCurve3(curvePts);
+
+            // 1. 實際偏轉後的風向管線（被選中的更粗亮）
+            const tubeRadius = isSel ? 0.13 : 0.08;
+            const tubeGeo = new THREE.TubeGeometry(curve, 24, tubeRadius, 8, false);
+            const tubeMat = new THREE.MeshBasicMaterial({
+                color: isSel ? 0xfbbf24 : 0xfde68a,
+                transparent: true,
+                opacity: isSel ? 0.98 : 0.62
+            });
+            windGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+
+            // 2. 箭頭尖端（圓錐體，精準對齊終點切線方向）
+            const endPt = curve.getPoint(1);
+            const endTan = curve.getTangent(1).normalize();
+            const coneGeo = new THREE.ConeGeometry(isSel ? 0.34 : 0.24, isSel ? 0.85 : 0.62, 10);
+            const coneMat = new THREE.MeshBasicMaterial({
+                color: isSel ? 0xf59e0b : 0xfcd34d,
+                transparent: true,
+                opacity: isSel ? 1.0 : 0.72
+            });
+            const cone = new THREE.Mesh(coneGeo, coneMat);
+            cone.position.copy(endPt);
+            cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), endTan);
+            windGroup.add(cone);
+
+            // 3. 流動光點（即使地球暫停自轉，也會持續沿曲線移動）
+            const dotGeo = new THREE.SphereGeometry(isSel ? 0.24 : 0.16, 10, 10);
+            const dotMat = new THREE.MeshBasicMaterial({
+                color: isSel ? 0xffffff : 0xfef08a,
+                transparent: true,
+                opacity: isSel ? 0.95 : 0.75
+            });
+            const dotMesh = new THREE.Mesh(dotGeo, dotMat);
+            windGroup.add(dotMesh);
+
+            flowParticles.push({
+                mesh: dotMesh,
+                curve,
+                offset: (k / count + idx * 0.17) % 1
+            });
+
+            // 4. 若開啟「受力箭頭」且為目前選中風帶：繪製原方向虛線 (H➔L) 與科氏力箭頭
+            if (isSel && state.showForces) {
+                // (a) 原方向氣壓梯度力虛線（由高壓直指低壓）
+                const origPts = [];
+                for (let s = 0; s <= 14; s++) {
+                    const lat = belt.latHigh + (belt.latLow - belt.latHigh) * (s / 14);
+                    origPts.push(latLonToVec3(lat, startLon, EARTH_R + 0.14));
+                }
+                const origGeo = new THREE.BufferGeometry().setFromPoints(origPts);
+                const origMat = new THREE.LineDashedMaterial({
+                    color: 0x38bdf8,
+                    dashSize: 0.45,
+                    gapSize: 0.3,
+                    transparent: true,
+                    opacity: 0.85
+                });
+                const origLine = new THREE.Line(origGeo, origMat);
+                origLine.computeLineDistances();
+                windGroup.add(origLine);
+
+                // (b) 紫紅色科氏力箭頭（永遠垂直風速方向，北半球向右、南半球向左，長度隨轉速增加）
+                if (!isZero) {
+                    const midPt = curve.getPoint(0.48);
+                    const midTan = curve.getTangent(0.48).normalize();
+                    const normal = midPt.clone().normalize();
+                    // 北半球右偏 = T × N；南半球左偏 = N × T
+                    const coriolisDir = belt.hemi === 'N'
+                        ? new THREE.Vector3().crossVectors(midTan, normal).normalize()
+                        : new THREE.Vector3().crossVectors(normal, midTan).normalize();
+
+                    const fLen = 0.85 + Math.min(2.0, speed) * 0.75;
+                    const arrow = new THREE.ArrowHelper(
+                        coriolisDir,
+                        midPt,
+                        fLen,
+                        0xe879f9, // 亮紫紅
+                        0.45,
+                        0.32
+                    );
+                    windGroup.add(arrow);
+                }
+            }
+        }
+    });
+}
+
+// ============================================================================
+// 浮動 2D 標籤（投影自 3D 球面，保持銳利不倒轉）
+// ============================================================================
+
+function createFloatingLabels() {
+    const layer = document.getElementById('labels-layer');
+    layer.innerHTML = '';
+    pressureLabelEls = [];
+    windLabelEls = [];
+
+    // 7 條氣壓帶標籤
+    LATITUDES.forEach(latInfo => {
+        const el = document.createElement('div');
+        const badgeColor = latInfo.type === 'H'
+            ? 'bg-orange-500/90 border-orange-300/60 text-white'
+            : 'bg-sky-500/90 border-sky-300/60 text-white';
+        el.className = `absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold border shadow-md whitespace-nowrap transition-opacity ${badgeColor}`;
+        el.innerText = `${latInfo.lat} ${latInfo.name} (${latInfo.type})`;
+        layer.appendChild(el);
+        pressureLabelEls.push({ el, latInfo });
+    });
+
+    // 6 個風帶標籤
+    WIND_BELTS.forEach((belt, idx) => {
+        const el = document.createElement('div');
+        el.className = 'absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black border shadow-md whitespace-nowrap transition-all';
+        layer.appendChild(el);
+        windLabelEls.push({ el, belt, idx });
+    });
+}
+
+function updateFloatingLabels() {
+    const wrapper = document.getElementById('globe-wrapper');
+    const w = wrapper.clientWidth;
+    const h = wrapper.clientHeight;
+    if (!w || !h) return;
+
+    const isZero = state.speedFactor < 0.05;
+    const isPolarView = Math.abs(state.camPitch) > 1.15;
+
+    // 計算目前攝影機正對的世界經度角（讓標籤固定呈現在面對觀察者的那一側，不會隨自轉消失）
+    const camLonRad = state.camYaw;
+
+    // 1. 更新 7 條氣壓帶標籤（放在面對攝影機的左側邊緣）
+    pressureLabelEls.forEach(({ el, latInfo }) => {
+        // 極點俯視時只顯示該半球的氣壓帶，畫面更乾淨
+        if (state.camPitch > 1.1 && latInfo.deg < 0) {
+            el.style.display = 'none';
+            return;
+        }
+        if (state.camPitch < -1.1 && latInfo.deg > 0) {
+            el.style.display = 'none';
+            return;
+        }
+
+        const phi = THREE.MathUtils.degToRad(latInfo.deg);
+        const offsetLon = camLonRad - 0.85; // 偏左顯示
+        const pos = new THREE.Vector3(
+            (EARTH_R + 0.5) * Math.cos(phi) * Math.sin(offsetLon),
+            (EARTH_R + 0.5) * Math.sin(phi),
+            (EARTH_R + 0.5) * Math.cos(phi) * Math.cos(offsetLon)
+        );
+        const proj = pos.clone().project(camera);
+        if (proj.z > 1) {
+            el.style.display = 'none';
+            return;
+        }
+
+        el.style.display = 'block';
+        el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+        el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+        el.style.opacity = isPolarView && Math.abs(latInfo.deg) === 90 ? '0.95' : '0.9';
+    });
+
+    // 2. 更新 6 個風帶標籤（放在面對攝影機的正中央偏右）
+    windLabelEls.forEach(({ el, belt, idx }) => {
+        const midLat = (belt.latTop + belt.latBot) * 0.5;
+        if (state.camPitch > 1.1 && midLat < 0) {
+            el.style.display = 'none';
+            return;
+        }
+        if (state.camPitch < -1.1 && midLat > 0) {
+            el.style.display = 'none';
+            return;
+        }
+
+        const isSel = idx === state.selectedBelt;
+        const phi = THREE.MathUtils.degToRad(midLat);
+        const offsetLon = camLonRad + 0.22;
+        const pos = new THREE.Vector3(
+            (EARTH_R + 0.6) * Math.cos(phi) * Math.sin(offsetLon),
+            (EARTH_R + 0.6) * Math.sin(phi),
+            (EARTH_R + 0.6) * Math.cos(phi) * Math.cos(offsetLon)
+        );
+        const proj = pos.clone().project(camera);
+        if (proj.z > 1) {
+            el.style.display = 'none';
+            return;
+        }
+
+        el.style.display = 'block';
+        el.style.left = `${(proj.x * 0.5 + 0.5) * w}px`;
+        el.style.top = `${(-proj.y * 0.5 + 0.5) * h}px`;
+
+        const dirText = isZero ? (belt.latLow < belt.latHigh ? '正北風' : '正南風') : belt.windDir;
+
+        if (!state.showNames) {
+            if (state.quizSolved.has(idx)) {
+                el.innerText = `✅ ${belt.windName} (${dirText})`;
+                el.className = 'absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs font-black border shadow-md whitespace-nowrap bg-emerald-600/95 text-white border-emerald-300';
+                el.style.opacity = '1';
+            } else {
+                el.innerText = isSel ? '？這是什麼風？' : '？';
+                el.className = isSel
+                    ? 'absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-lg text-[11px] sm:text-xs font-black border shadow-lg whitespace-nowrap bg-amber-400 text-slate-950 border-white'
+                    : 'absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg text-[10px] font-black border whitespace-nowrap bg-slate-900/75 text-slate-200 border-white/20';
+                el.style.opacity = isSel ? '1' : '0.68';
+            }
+        } else {
+            el.innerText = isZero ? `${dirText}（無偏轉）` : `${belt.windName}（${belt.windDir}）`;
+            el.className = isSel
+                ? 'absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-0.5 rounded-lg text-[11px] sm:text-xs font-black border shadow-lg whitespace-nowrap bg-amber-400 text-slate-950 border-white'
+                : 'absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg text-[10px] font-bold border whitespace-nowrap bg-slate-900/70 text-amber-100 border-white/15';
+            el.style.opacity = isSel ? '1' : '0.78';
+        }
+    });
+}
+
+// ============================================================================
+// 攝影機固定遠距控制與互動（禁止縮放、支援拖曳與點擊風帶）
+// ============================================================================
+
+function getFixedCamDistance() {
+    return window.innerWidth < 640 ? 35.5 : 32.5;
+}
+
+function updateCameraPosition(immediate = false) {
+    if (!camera) return;
+    if (immediate) {
+        state.camYaw = state.targetYaw;
+        state.camPitch = state.targetPitch;
+    } else {
+        state.camYaw += (state.targetYaw - state.camYaw) * 0.12;
+        state.camPitch += (state.targetPitch - state.camPitch) * 0.12;
+    }
+
+    const dist = getFixedCamDistance();
+    const pitch = THREE.MathUtils.clamp(state.camPitch, -1.52, 1.52);
+
+    camera.position.set(
+        dist * Math.cos(pitch) * Math.sin(state.camYaw),
+        dist * Math.sin(pitch),
+        dist * Math.cos(pitch) * Math.cos(state.camYaw)
+    );
+    camera.lookAt(0, 0, 0);
+}
+
+function bindGlobeInteractions(domEl) {
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+
+    function onPointerDown(clientX, clientY) {
+        isDragging = true;
+        pointerDownPos = { x: clientX, y: clientY };
+        lastPointerPos = { x: clientX, y: clientY };
+    }
+
+    function onPointerMove(clientX, clientY) {
+        if (!isDragging) return;
+        const dx = clientX - lastPointerPos.x;
+        const dy = clientY - lastPointerPos.y;
+        lastPointerPos = { x: clientX, y: clientY };
+
+        state.targetYaw -= dx * 0.008;
+        state.targetPitch = THREE.MathUtils.clamp(state.targetPitch + dy * 0.008, -1.52, 1.52);
+
+        // 手動拖曳時解除視角按鈕高亮
+        updateSpinIndicatorText();
+    }
+
+    function onPointerUp(clientX, clientY) {
+        if (!isDragging) return;
+        isDragging = false;
+
+        // 若移動距離很小，視為「點擊選取地球上的風帶」
+        const moved = Math.hypot(clientX - pointerDownPos.x, clientY - pointerDownPos.y);
+        if (moved < 8) {
+            const rect = domEl.getBoundingClientRect();
+            ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(ndc, camera);
+            const hits = raycaster.intersectObject(earthMesh, false);
+            if (hits.length > 0) {
+                const pt = hits[0].point;
+                const latDeg = THREE.MathUtils.radToDeg(Math.asin(THREE.MathUtils.clamp(pt.y / EARTH_R, -1, 1)));
+                const hitIdx = WIND_BELTS.findIndex(b => latDeg <= b.latTop && latDeg >= b.latBot);
+                if (hitIdx !== -1) {
+                    selectBelt(hitIdx);
+                }
+            }
+        }
+    }
+
+    // 滑鼠事件
+    domEl.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
+
+    // 手機單指觸控事件（不支援雙指縮放）
+    domEl.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+            onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+
+    domEl.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && isDragging) {
+            onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+
+    domEl.addEventListener('touchend', e => {
+        if (e.changedTouches.length > 0) {
+            onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+    }, { passive: true });
+}
+
+function handleResize() {
+    if (!renderer || !camera) return;
+    const wrapper = document.getElementById('globe-wrapper');
+    const w = wrapper.clientWidth;
+    const h = wrapper.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    updateCameraPosition(true);
+}
+
+// ============================================================================
+// 主動畫迴圈
+// ============================================================================
+
+function animate(now) {
+    requestAnimationFrame(animate);
+
+    const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
+    lastTime = now;
+
+    // 1. 地球真實自轉（由西向東：+Y 軸逆時針旋轉）
+    if (state.isPlaying) {
+        earthGroup.rotation.y += BASE_OMEGA * state.speedFactor * dt;
+    }
+
+    // 2. 即使暫停地球自轉，風仍持續沿著風帶流動
+    state.flowPhase = (state.flowPhase + dt * 0.45) % 1;
+    flowParticles.forEach(p => {
+        const t = (state.flowPhase + p.offset) % 1;
+        const pos = p.curve.getPointAt(t);
+        p.mesh.position.copy(pos);
+    });
+
+    // 3. 更新攝影機與浮動標籤
+    updateCameraPosition(false);
+    updateFloatingLabels();
+
+    renderer.render(scene, camera);
+}
+
+// ============================================================================
+// UI 狀態同步、風帶拆解與隨堂考邏輯
+// ============================================================================
+
+function setStepActive(stepNum) {
+    [1, 2, 3].forEach(n => {
+        const btn = document.getElementById(`step-${n}`);
+        if (n === stepNum) {
+            btn.className = 'step-btn px-2.5 py-2.5 rounded-xl border-2 text-left transition-all border-indigo-500 bg-indigo-50/80 shadow-sm';
+            btn.querySelector('div:first-child').className = 'text-[11px] font-bold text-indigo-500';
+            btn.querySelector('div:last-child').className = 'text-xs sm:text-sm font-extrabold text-indigo-900';
+        } else {
+            btn.className = 'step-btn px-2.5 py-2.5 rounded-xl border-2 text-left transition-all border-slate-200 bg-white hover:bg-slate-50';
+            btn.querySelector('div:first-child').className = 'text-[11px] font-bold text-slate-400';
+            btn.querySelector('div:last-child').className = 'text-xs sm:text-sm font-extrabold text-slate-800';
+        }
+    });
+}
+
+function setViewMode(mode) {
+    state.activeView = mode;
+    if (mode === 'front') {
+        state.targetYaw = 0;
+        state.targetPitch = 0.22;
+    } else if (mode === 'north') {
+        state.targetPitch = 1.48;
+    } else if (mode === 'south') {
+        state.targetPitch = -1.48;
+    }
+
+    ['front', 'north', 'south'].forEach(m => {
+        const btn = document.getElementById(`view-${m}`);
+        if (m === mode) {
+            btn.className = 'view-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-indigo-600 text-white shadow-md transition';
+        } else {
+            btn.className = 'view-btn px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-slate-900/75 text-slate-200 hover:bg-slate-800 border border-white/15 backdrop-blur-sm transition';
+        }
+    });
+    updateSpinIndicatorText();
+}
+
+function updateSpinIndicatorText() {
+    const el = document.getElementById('spin-indicator');
+    if (state.speedFactor < 0.03) {
+        el.innerText = '⏹ 地球靜止（0%）：無科氏力、風不偏轉';
+        return;
+    }
+    const pauseTag = state.isPlaying ? '' : '（地球已定格，風持續流動）';
+    if (state.targetPitch > 1.1) {
+        el.innerText = `↺ 北極俯視：逆時針自轉 ${pauseTag}`;
+    } else if (state.targetPitch < -1.1) {
+        el.innerText = `↻ 南極俯視：順時針自轉 ${pauseTag}`;
+    } else {
+        el.innerText = `↻ 自轉方向：由西向東（左 ➔ 右）${pauseTag}`;
+    }
+}
+
+function renderBeltSelectorBar() {
+    const bar = document.getElementById('belt-selector-bar');
+    bar.innerHTML = '';
+
+    WIND_BELTS.forEach((belt, idx) => {
+        const isSel = idx === state.selectedBelt;
+        const btn = document.createElement('button');
+        btn.className = isSel
+            ? 'px-2 py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-2 border-indigo-600 bg-indigo-600 text-white shadow-sm transition'
+            : 'px-2 py-2 rounded-xl text-[11px] sm:text-xs font-bold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition';
+
+        if (!state.showNames) {
+            if (state.quizSolved.has(idx)) {
+                btn.innerText = `✅ ${belt.shortLabel}`;
+            } else {
+                btn.innerText = `${belt.hemi === 'N' ? '北' : '南'}風帶 #${idx + 1}`;
+            }
+        } else {
+            btn.innerText = belt.shortLabel;
+        }
+
+        btn.onclick = () => selectBelt(idx);
+        bar.appendChild(btn);
+    });
+}
+
+function selectBelt(idx) {
+    state.selectedBelt = idx;
+    state.quizSelectedOption = null;
+    renderBeltSelectorBar();
+    updateDetailCard();
+    rebuildWindSystem();
+}
+
+function renderQuizPanel() {
+    const belt = WIND_BELTS[state.selectedBelt];
+    const isZero = state.speedFactor < 0.05;
+    const correctDir = isZero ? (belt.latLow < belt.latHigh ? '正北風' : '正南風') : belt.windDir;
+    const options = isZero ? ['正北風', '正南風', '東北風', '東南風'] : ['東北風', '西南風', '東南風', '西北風'];
+
+    document.getElementById('quiz-progress').innerText = `已答對 ${state.quizSolved.size} / ${WIND_BELTS.length}`;
+
+    const optContainer = document.getElementById('quiz-options');
+    optContainer.innerHTML = '';
+
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        const isPicked = state.quizSelectedOption === opt;
+        const isCorrect = opt === correctDir;
+
+        let cls = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition active:scale-95 ';
+        if (isPicked && isCorrect) {
+            cls += 'bg-emerald-500 border-emerald-600 text-white shadow-sm';
+        } else if (isPicked && !isCorrect) {
+            cls += 'bg-rose-500 border-rose-600 text-white shadow-sm';
+        } else if (state.quizSolved.has(state.selectedBelt) && isCorrect) {
+            cls += 'bg-emerald-50 border-emerald-400 text-emerald-800';
+        } else {
+            cls += 'bg-slate-50 hover:bg-indigo-50 border-slate-200 hover:border-indigo-300 text-slate-800';
+        }
+
+        btn.className = cls;
+        btn.innerText = opt;
+        btn.onclick = () => {
+            state.quizSelectedOption = opt;
+            if (isCorrect) {
+                state.quizSolved.add(state.selectedBelt);
+                renderBeltSelectorBar();
+            }
+            renderQuizPanel();
+        };
+        optContainer.appendChild(btn);
+    });
+
+    const fb = document.getElementById('quiz-feedback');
+    if (state.quizSelectedOption) {
+        fb.classList.remove('hidden');
+        if (state.quizSelectedOption === correctDir) {
+            fb.className = 'mt-2.5 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+            fb.innerText = isZero
+                ? `✅ 答對了！地球靜止無偏轉時，風筆直由高壓吹向低壓，形成「${correctDir}」。`
+                : `✅ 答對了！這就是「${belt.windName}（${belt.windDir}）」。${belt.step3}`;
+        } else {
+            fb.className = 'mt-2.5 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg bg-rose-50 text-rose-800 border border-rose-200';
+            fb.innerText = isZero
+                ? '❌ 再想一下喔！現在地球轉速是 0%，風不會偏轉，請看風從哪個方向直直吹來。'
+                : `❌ 再想一下喔！先看「高壓 ➔ 低壓」的方向，${belt.hemi === 'N' ? '北半球往右手邊偏' : '南半球往左手邊偏'}，再看風是從哪個方位吹來的！`;
+        }
+    } else if (state.quizSolved.has(state.selectedBelt)) {
+        fb.classList.remove('hidden');
+        fb.className = 'mt-2.5 text-xs sm:text-sm font-bold px-3 py-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200';
+        fb.innerText = `✅ 你已經答對這題囉！答案是「${belt.windName}（${correctDir}）」。可以點地球其他風帶或按「隨機抽題」繼續挑戰！`;
+    } else {
+        fb.classList.add('hidden');
+    }
+}
+
+function updateDetailCard() {
+    const belt = WIND_BELTS[state.selectedBelt];
+    const isZero = state.speedFactor < 0.05;
+    const isFast = state.speedFactor > 1.25;
+    const deg = Math.round(THREE.MathUtils.radToDeg(getEquilibriumAngleRad(state.speedFactor)));
+    const quizPanel = document.getElementById('quiz-panel');
+
+    document.getElementById('detail-badge').innerText = belt.rangeLabel;
+    document.getElementById('detail-step1').innerText = belt.step1;
+
+    if (!state.showNames) {
+        quizPanel.classList.remove('hidden');
+        document.getElementById('detail-title').innerText = '隨堂測驗中（風帶名稱已隱藏）';
+        document.getElementById('detail-step2').innerText = belt.hemi === 'N'
+            ? '提示：這裡是北半球，面向風前進方向往「右手邊」偏！'
+            : '提示：這裡是南半球，面向風前進方向往「左手邊」偏！';
+        document.getElementById('detail-step3').innerText = '想一想：風是從哪個方位吹來的？請直接在下方點選答案！';
+        document.getElementById('detail-note').innerHTML = '💡 <strong>觀察技巧：</strong>點選上方「北極俯視」或「南極俯視」，直接看地球旋轉方向與風向偏轉的關係！';
+        renderQuizPanel();
+        return;
+    }
+
+    quizPanel.classList.add('hidden');
+
+    if (isZero) {
+        const straightDir = belt.latLow < belt.latHigh ? '正北風' : '正南風';
+        document.getElementById('detail-title').innerText = `地球靜止：筆直吹「${straightDir}」`;
+        document.getElementById('detail-step2').innerText = '地球目前沒有自轉（0%），因此完全不會產生科氏力！';
+        document.getElementById('detail-step3').innerText = `空氣直接從高壓直線吹向低壓，形成單純的「${straightDir}」。`;
+        document.getElementById('detail-note').innerHTML = '💡 <strong>教學觀察：</strong>向右拖動「地球自轉速度」拉桿，看看轉速增加如何讓這條直線慢慢彎曲偏轉！';
+    } else {
+        document.getElementById('detail-title').innerText = `${belt.windName}（穩定吹${belt.windDir}）`;
+        document.getElementById('detail-step2').innerText = belt.step2 + (isFast ? `（目前超快自轉，偏轉達 ${deg}°！）` : `（目前平衡偏轉約 ${deg}°）`);
+        document.getElementById('detail-step3').innerText = belt.step3;
+        document.getElementById('detail-note').innerHTML = `💡 <strong>地理小知識：</strong>${belt.note}`;
+    }
+}
+
+function syncSpeedUI() {
+    const pct = Math.round(state.speedFactor * 100);
+    const deg = Math.round(THREE.MathUtils.radToDeg(getEquilibriumAngleRad(state.speedFactor)));
+    document.getElementById('speed-slider').value = pct;
+    document.getElementById('speed-val').innerText = `${pct}% (偏轉 ${deg}°)`;
+    document.getElementById('chk-names').checked = state.showNames;
+    document.getElementById('chk-forces').checked = state.showForces;
+
+    updateSpinIndicatorText();
+    renderBeltSelectorBar();
+    updateDetailCard();
+    rebuildWindSystem();
+}
+
+// ============================================================================
+// 事件綁定與啟動
+// ============================================================================
+
+function bindUIEvents() {
+    // 拉桿：即時調整地球自轉速度與偏轉角度
+    document.getElementById('speed-slider').addEventListener('input', e => {
+        state.speedFactor = Number(e.target.value) / 100;
+        if (state.speedFactor < 0.05 && state.showNames) setStepActive(1);
+        else if (state.showNames) setStepActive(2);
+        syncSpeedUI();
+    });
+
+    // 暫停 / 繼續地球自轉（風帶氣流持續流動）
+    document.getElementById('btn-play').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        const btn = document.getElementById('btn-play');
+        btn.innerText = state.isPlaying ? '⏸ 暫停自轉' : '▶ 繼續自轉';
+        updateSpinIndicatorText();
+    });
+
+    // 顯示開關
+    document.getElementById('chk-names').addEventListener('change', e => {
+        state.showNames = e.target.checked;
+        state.quizSelectedOption = null;
+        if (!state.showNames) setStepActive(3);
+        else setStepActive(state.speedFactor < 0.05 ? 1 : 2);
+        syncSpeedUI();
+    });
+
+    document.getElementById('chk-forces').addEventListener('change', e => {
+        state.showForces = e.target.checked;
+        rebuildWindSystem();
+    });
+
+    // 三步驟按鈕
+    document.getElementById('step-1').addEventListener('click', () => {
+        state.speedFactor = 0;
+        state.showNames = true;
+        setStepActive(1);
+        syncSpeedUI();
+    });
+
+    document.getElementById('step-2').addEventListener('click', () => {
+        state.speedFactor = 1.0;
+        state.showNames = true;
+        setStepActive(2);
+        syncSpeedUI();
+    });
+
+    document.getElementById('step-3').addEventListener('click', () => {
+        state.speedFactor = 1.0;
+        state.showNames = false;
+        state.quizSelectedOption = null;
+        state.quizSolved.clear();
+        setStepActive(3);
+        syncSpeedUI();
+    });
+
+    // 隨堂考：隨機抽一題尚未答對的風帶
+    document.getElementById('btn-quiz-random').addEventListener('click', () => {
+        const unsolved = WIND_BELTS.map((_, i) => i).filter(i => !state.quizSolved.has(i) && i !== state.selectedBelt);
+        const pool = unsolved.length > 0
+            ? unsolved
+            : WIND_BELTS.map((_, i) => i).filter(i => i !== state.selectedBelt);
+        const nextIdx = pool[Math.floor(Math.random() * pool.length)];
+        selectBelt(nextIdx);
+    });
+
+    // 三種視角快速切換
+    document.getElementById('view-front').addEventListener('click', () => setViewMode('front'));
+    document.getElementById('view-north').addEventListener('click', () => setViewMode('north'));
+    document.getElementById('view-south').addEventListener('click', () => setViewMode('south'));
+}
+
+window.onload = function () {
+    try {
+        init3D();
+        bindUIEvents();
+        setStepActive(2);
+        setViewMode('front');
+        syncSpeedUI();
+        requestAnimationFrame(animate);
+    } catch (err) {
+        console.error('3D 初始化發生錯誤：', err);
+        const wrapper = document.getElementById('globe-wrapper');
+        if (wrapper) {
+            wrapper.innerHTML = `<div class="flex items-center justify-center h-full text-rose-300 text-sm font-bold p-6 text-center">⚠️ 3D 畫布載入失敗，請確認瀏覽器支援 WebGL 並重新整理。</div>`;
+        }
+    }
+};
+</script>
+</body>
+</html>
