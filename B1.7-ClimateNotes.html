@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>世界氣候比一比｜氣候探究筆記</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap');
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            background-color: #fbf7ee;
+            background-image: radial-gradient(#e7dcc6 1px, transparent 1px);
+            background-size: 22px 22px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .view-section { display: none; }
+        .view-section.active { display: block; animation: fadeIn 0.35s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        canvas { background-color: transparent; }
+        /* 文青麥稈暖調卡片 */
+        .journal-card {
+            background: rgba(255, 253, 248, 0.94);
+            border: 1.5px solid #eadcc2;
+            box-shadow: 0 6px 20px -10px rgba(140, 102, 46, 0.14);
+        }
+        /* 麥稈黃暖調捲軸 */
+        .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f6efe0; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #d6c3a3; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #c88a2e; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="text-[#4a3b32] selection:bg-amber-200/70 selection:text-[#4a3b32] min-h-screen flex flex-col">
+
+    <!-- 提示訊息 Toast -->
+    <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 頂部導覽列（溫潤燕麥奶＋可可棕文青配色） -->
+    <nav class="bg-[#fdf8ee]/95 text-[#4a3b32] shadow-sm sticky top-0 z-50 border-b border-[#eadcc2] backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap justify-between items-center gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-[#e8b85b] p-2 rounded-2xl text-white shadow-sm shadow-amber-900/15">
+                    <i data-lucide="sun-medium" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-lg font-black tracking-wide leading-tight flex items-center gap-2">
+                        <span>世界氣候比一比</span>
+                        <span class="text-[#9a6719] text-[10px] sm:text-xs font-bold bg-[#f6e8c8] px-2 py-0.5 rounded-full border border-[#e6cf9e]">氣候探究筆記</span>
+                    </h1>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <button onclick="switchView('workshop')" id="nav-workshop"
+                    class="nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-[#5c4738] text-[#fde6b0] shadow-sm">
+                    小組探究
+                </button>
+                <button onclick="switchView('bonus')" id="nav-bonus"
+                    class="nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-[#8c5a14] hover:bg-[#f4e6c8] flex items-center justify-center gap-1">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#c88a2e]"></i>
+                    <span>加分比較</span>
+                </button>
+                <button onclick="switchView('overview')" id="nav-overview"
+                    class="nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-[#786557] hover:bg-[#f4e6c8]">
+                    任務總覽
+                </button>
+                <button onclick="toggleTeacherMode()" id="teacherModeBtn"
+                    class="shrink-0 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold border border-[#e3d2b4] bg-white text-[#786557] hover:bg-[#f6e8c8] hover:text-[#4a3b32] transition flex items-center gap-1.5"
+                    title="需輸入教師密碼方可開啟導學與核心成因">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">教師導學</span>
+                </button>
+                <button onclick="openSettingsModal()"
+                    class="shrink-0 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold border border-[#e3d2b4] bg-white text-[#786557] hover:bg-[#f6e8c8] hover:text-[#4a3b32] transition flex items-center gap-1.5"
+                    title="外部網頁部署用 API 設定">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-[#c88a2e]"></i>
+                    <span class="hidden md:inline">API 設定</span>
+                    <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+                </button>
+                <a href="https://share.gemini.google/gd0nriJzQR5i" target="_blank" rel="noopener noreferrer" data-gemini-share-link
+                    class="shrink-0 px-3 py-2 rounded-full text-xs font-bold bg-[#d4922a] hover:bg-[#be7f1f] text-white transition shadow-sm flex items-center gap-1.5"
+                    title="在自己的 Gemini 中開啟（免填 API 金鑰即可使用 AI 查證）">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">在自己的 Gemini 中開啟</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl w-full mx-auto px-3 py-4 sm:p-6 lg:p-8 flex-1">
+
+        <!-- =================================================================== -->
+        <!-- 視圖一：小組探究手帳（鎖定六組案例・文青可愛風格）                       -->
+        <!-- =================================================================== -->
+        <section id="view-workshop" class="view-section active space-y-5">
+
+            <!-- 1. 組別、階段與組員設定卡 -->
+            <div class="journal-card p-4 sm:p-5 rounded-[1.75rem] space-y-3.5">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+                    <div class="flex-1">
+                        <p class="text-[11px] font-black text-[#9a6719] tracking-wider mb-2 flex items-center gap-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-[#c88a2e]"></i> 選擇你的組別
+                        </p>
+                        <div id="groupSelectorBar" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+                    </div>
+
+                    <div class="shrink-0">
+                        <p class="text-[11px] font-black text-[#9a8675] tracking-wider mb-2">探究階段</p>
+                        <div class="grid grid-cols-2 bg-[#f5ebd6] p-1 rounded-2xl border border-[#e6d5b3] gap-1">
+                            <button onclick="selectStage('stage1')" id="stage-btn-1"
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#5c4738] text-[#fde6b0] shadow-sm">
+                                第一階段｜初階
+                            </button>
+                            <button onclick="selectStage('stage2')" id="stage-btn-2"
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-[#786557] hover:text-[#4a3b32]">
+                                第二階段｜進階
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 組員名單 + 溫馨小語 -->
+                <div class="pt-3 border-t border-dashed border-[#eadcc2] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 flex-1">
+                        <span class="text-xs font-bold text-[#786557] shrink-0">組員姓名：</span>
+                        <input type="text" id="grp-members" oninput="saveProgress()" placeholder="例：104班 01王小明、05林小華..."
+                            class="w-full max-w-md px-3.5 py-1.5 rounded-full border border-[#e3d2b4] bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] text-base sm:text-xs outline-none">
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#8c5a14] bg-[#fbf0d7] border border-[#ebd4a4] px-3 py-1.5 rounded-full w-fit">
+                        <i data-lucide="feather" class="w-3.5 h-3.5 text-[#c88a2e]"></i>
+                        <span>看圖・找線索・寫下你們的發現</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 探究問題卡片 -->
+            <div class="bg-gradient-to-br from-[#fff9eb] via-[#fdf3d7]/90 to-[#fae9c8]/70 p-4 sm:p-6 rounded-[1.75rem] border border-[#e6cf9e] shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="taskBadge" class="bg-[#5c4738] text-[#fde6b0] text-xs font-black px-3 py-1 rounded-full">第一組・初階一</span>
+                        <span id="citiesPill" class="bg-white/90 text-[#8c5a14] border border-[#e6cf9e] text-xs font-bold px-3 py-1 rounded-full">基多 VS 瓜亞基爾</span>
+                    </div>
+                    <span id="saveStatusText" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full hidden">已自動暫存</span>
+                </div>
+                <h2 id="mainQuestionText" class="text-lg sm:text-2xl font-black text-[#4a3b32] leading-snug">
+                    為何同樣位於赤道附近，一地終年炎熱，另一地卻終年涼爽？
+                </h2>
+
+                <!-- 教師導學區（預設隱藏，需密碼 00000 解鎖） -->
+                <div id="teacherGuidePanel" class="hidden mt-4 pt-4 border-t border-dashed border-[#d9be8b] space-y-3.5">
+                    <!-- 本組前後配對設計用意與引導結論 -->
+                    <div class="bg-[#fbf0d7] border border-[#e5c98e] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-black text-[#8c5a14] flex items-center gap-1.5">
+                                <i data-lucide="lightbulb" class="w-4 h-4 text-[#c88a2e]"></i>
+                                <span id="teacherGroupTheme">本組探究主軸</span>
+                            </span>
+                            <span id="teacherPairSummary" class="text-[11px] font-bold bg-white text-[#8c5a14] px-2.5 py-0.5 rounded-full border border-[#e5c98e]">--</span>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-2.5 text-xs">
+                            <div class="bg-white/90 p-3 rounded-xl border border-[#ebd4a4]">
+                                <span class="text-[10px] font-black text-[#b0761c] uppercase block mb-1">為什麼這樣配對？（初階 → 進階設計用意）</span>
+                                <p id="teacherDesignIntent" class="text-[#5c4738] leading-relaxed font-medium">--</p>
+                            </div>
+                            <div class="bg-[#eef6ee] p-3 rounded-xl border border-[#c6dec6]">
+                                <span class="text-[10px] font-black text-[#3a6b48] uppercase block mb-1">教師收斂引導至核心結論</span>
+                                <p id="teacherGuidedConclusion" class="text-[#344939] leading-relaxed font-bold">--</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-white/95 p-3 rounded-2xl border border-[#ebd4a4] shadow-sm">
+                            <span class="text-[10px] font-black text-[#b0761c] uppercase block mb-1">本階段核心成因（教師保留）</span>
+                            <p id="teacherCoreCause" class="font-bold text-[#4a3b32]">--</p>
+                        </div>
+                        <div class="bg-white/95 p-3 rounded-2xl border border-[#ebd4a4] shadow-sm">
+                            <span class="text-[10px] font-black text-[#b0761c] uppercase block mb-1">核心學習概念</span>
+                            <p id="teacherConcept" class="font-bold text-[#4a3b32]">--</p>
+                        </div>
+                        <div class="bg-white/95 p-3 rounded-2xl border border-[#ebd4a4] shadow-sm">
+                            <span class="text-[10px] font-black text-[#b0761c] uppercase block mb-1">希望學生能回答的問題</span>
+                            <p id="teacherEssentialQ" class="font-bold text-[#4a3b32]">--</p>
+                        </div>
+                    </div>
+                    <div class="bg-[#4a3b32] text-[#faf4e8] p-3.5 rounded-2xl">
+                        <p class="text-xs font-black text-[#f5ca6d] mb-2 flex items-center gap-1.5">
+                            <i data-lucide="message-circle-question" class="w-4 h-4"></i> 教師導學六層追問（學生卡關時依序引導）
+                        </p>
+                        <div id="teacherSixLayersBox" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快速導覽條（三步驟手帳書籤） -->
+            <div class="sticky top-[58px] sm:top-[64px] z-30 bg-[#fbf7ee]/95 backdrop-blur-md py-2 -mx-3 px-3 sm:mx-0 sm:px-0 border-b border-[#eadcc2]/70 sm:border-none">
+                <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+                    <a href="#sec-observe" class="shrink-0 px-3.5 py-1.5 rounded-full bg-white border border-[#e3d2b4] hover:border-[#c88a2e] text-xs font-bold text-[#5c4738] flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-[#c88a2e]"></i> 氣候圖與地圖
+                    </a>
+                    <a href="#sec-step1" class="shrink-0 px-3.5 py-1.5 rounded-full bg-white border border-[#e3d2b4] hover:border-[#c88a2e] text-xs font-bold text-[#5c4738] flex items-center gap-1.5 shadow-sm">
+                        <span id="dot-step1" class="w-2 h-2 rounded-full bg-stone-300"></span> ① 觀察差異
+                    </a>
+                    <a href="#sec-step2" class="shrink-0 px-3.5 py-1.5 rounded-full bg-white border border-[#e3d2b4] hover:border-[#c88a2e] text-xs font-bold text-[#5c4738] flex items-center gap-1.5 shadow-sm">
+                        <span id="dot-step2" class="w-2 h-2 rounded-full bg-stone-300"></span> ② 尋找線索與限制
+                    </a>
+                    <a href="#sec-step3" class="shrink-0 px-3.5 py-1.5 rounded-full bg-white border border-[#e3d2b4] hover:border-[#c88a2e] text-xs font-bold text-[#5c4738] flex items-center gap-1.5 shadow-sm">
+                        <span id="dot-step3" class="w-2 h-2 rounded-full bg-stone-300"></span> ③ 查證與收斂
+                    </a>
+                    <a href="#sec-padlet" class="shrink-0 px-3.5 py-1.5 rounded-full bg-[#5c4738] text-[#fde6b0] text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="send" class="w-3 h-3"></i> 交件
+                    </a>
+                </div>
+            </div>
+
+            <!-- 3. 兩地並排觀察室 -->
+            <div id="sec-observe" class="scroll-mt-32 journal-card p-4 sm:p-6 rounded-[1.75rem]">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4 pb-3 border-b border-dashed border-[#eadcc2]">
+                    <h3 class="text-base sm:text-lg font-black text-[#4a3b32] flex items-center gap-2">
+                        <span class="w-2.5 h-6 bg-[#d4922a] rounded-full"></span> 兩地氣候圖與地形圖觀察室
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <button onclick="toggleChartType()" id="chartTypeBtn"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200 hover:bg-amber-50 transition flex items-center gap-1">
+                            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span>氣候圖</span>
+                        </button>
+                        <button onclick="toggleSyncScale()" id="syncScaleBtn"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition flex items-center gap-1">
+                            <i data-lucide="ruler" class="w-3.5 h-3.5"></i>
+                            <span>統一尺規：開</span>
+                        </button>
+                        <button onclick="toggleShowET()" id="showETBtn"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 transition flex items-center gap-1">
+                            <i data-lucide="waves" class="w-3.5 h-3.5"></i>
+                            <span>蒸發散量：開</span>
+                        </button>
+                        <button onclick="toggleMapLayer()" id="mapLayerBtn"
+                            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200 hover:bg-stone-200 transition flex items-center gap-1">
+                            <i data-lucide="mountain" class="w-3.5 h-3.5 text-emerald-700"></i>
+                            <span>地形圖</span>
+                        </button>
+                        <div class="flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-xl border border-amber-200/80 text-[11px]">
+                            <button onclick="setMapZoom(3)" id="zoom-btn-3" class="zoom-btn px-2 py-0.5 rounded-md font-bold text-stone-600 hover:bg-white transition">全球</button>
+                            <button onclick="setMapZoom(6)" id="zoom-btn-6" class="zoom-btn px-2 py-0.5 rounded-md font-bold bg-amber-600 text-white shadow-sm transition">區域</button>
+                            <button onclick="setMapZoom(10)" id="zoom-btn-10" class="zoom-btn px-2 py-0.5 rounded-md font-bold text-stone-600 hover:bg-white transition">地方</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 雙城並排卡片 -->
+                <div class="grid md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- 城市一 -->
+                    <div class="space-y-3 bg-[#faf4e8]/70 p-3.5 sm:p-4 rounded-3xl border border-[#eadcc2]">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-black text-[#4a3b32] text-base flex items-center gap-2">
+                                <span class="bg-[#d4922a] text-white text-xs px-2.5 py-0.5 rounded-full">城市一</span>
+                                <span id="cityAName">--</span>
+                            </h4>
+                            <span id="cityACoord" class="text-[11px] font-mono text-[#786557] bg-white px-2.5 py-0.5 rounded-full border border-[#e3d2b4]">--</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-stone-200/70">
+                            <div class="flex flex-wrap items-center justify-center gap-3 text-[10px] font-bold text-stone-500 mb-1">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span>月均溫</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2 bg-sky-500 rounded-[2px] inline-block"></span>月降水量</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span>月實際蒸發散量</span>
+                            </div>
+                            <canvas id="canvasA" width="380" height="250" class="w-full h-auto"></canvas>
+                            <!-- 自動重點數據條（零計算負擔） -->
+                            <div id="quickStatsA" class="mt-2 pt-2 border-t border-stone-100 grid grid-cols-4 gap-1 text-center text-[11px]"></div>
+                        </div>
+                        <div class="aspect-video rounded-xl overflow-hidden border border-stone-200 bg-stone-200">
+                            <iframe id="mapFrameA" class="w-full h-full border-none" loading="lazy" allowfullscreen></iframe>
+                        </div>
+                    </div>
+
+                    <!-- 城市二 -->
+                    <div class="space-y-3 bg-[#faf4e8]/70 p-3.5 sm:p-4 rounded-3xl border border-[#eadcc2]">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-black text-[#4a3b32] text-base flex items-center gap-2">
+                                <span class="bg-[#5c4738] text-[#fde6b0] text-xs px-2.5 py-0.5 rounded-full">城市二</span>
+                                <span id="cityBName">--</span>
+                            </h4>
+                            <span id="cityBCoord" class="text-[11px] font-mono text-[#786557] bg-white px-2.5 py-0.5 rounded-full border border-[#e3d2b4]">--</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-2.5 sm:p-3 border border-stone-200/70">
+                            <div class="flex flex-wrap items-center justify-center gap-3 text-[10px] font-bold text-stone-500 mb-1">
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span>月均溫</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2 bg-sky-500 rounded-[2px] inline-block"></span>月降水量</span>
+                                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span>月實際蒸發散量</span>
+                            </div>
+                            <canvas id="canvasB" width="380" height="250" class="w-full h-auto"></canvas>
+                            <!-- 自動重點數據條 -->
+                            <div id="quickStatsB" class="mt-2 pt-2 border-t border-stone-100 grid grid-cols-4 gap-1 text-center text-[11px]"></div>
+                        </div>
+                        <div class="aspect-video rounded-xl overflow-hidden border border-stone-200 bg-stone-200">
+                            <iframe id="mapFrameB" class="w-full h-full border-none" loading="lazy" allowfullscreen></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 三步驟氣候探究筆記 -->
+            <div class="space-y-4">
+
+                <!-- 步驟 ①｜觀察差異 -->
+                <div id="sec-step1" class="scroll-mt-32 journal-card p-4 sm:p-6 rounded-[1.75rem] space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-black text-[#b0761c] tracking-widest">步驟 ①・觀察差異</span>
+                            <h3 class="text-base sm:text-lg font-black text-[#4a3b32]">從氣候圖看到兩地最明顯的差異是什麼？</h3>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-[#9a8675]">點選快速填入：</span>
+                        <button type="button" onclick="appendToField('grp-diff', '兩地年均溫相差很大')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-xs font-bold text-[#7c5012] transition">+ 年均溫差距大</button>
+                        <button type="button" onclick="appendToField('grp-diff', '兩地年溫差相差很大')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-xs font-bold text-[#7c5012] transition">+ 年溫差差距大</button>
+                        <button type="button" onclick="appendToField('grp-diff', '兩地年降水量懸殊')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-xs font-bold text-[#7c5012] transition">+ 年雨量懸殊</button>
+                        <button type="button" onclick="appendToField('grp-diff', '兩地雨季出現的月份剛好相反')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-xs font-bold text-[#7c5012] transition">+ 雨季月份相反</button>
+                        <button type="button" onclick="appendToField('grp-diff', '乾季明顯（蒸發散量高於降水量）')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-xs font-bold text-[#7c5012] transition">+ 水分不足（綠線＞藍柱）</button>
+                    </div>
+                    <textarea id="grp-diff" rows="2" oninput="saveProgress()" placeholder="用 1–2 句話搭配上方數據說明兩地最明顯的差異（例：基多均溫約 14°C，但瓜亞基爾達 26°C...）"
+                        class="w-full px-3.5 py-2.5 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none"></textarea>
+                </div>
+
+                <!-- 步驟 ②｜地圖線索、推論與資料限制 -->
+                <div id="sec-step2" class="scroll-mt-32 journal-card p-4 sm:p-6 rounded-[1.75rem] space-y-4">
+                    <div>
+                        <span class="text-[11px] font-black text-[#b0761c] tracking-widest">步驟 ②・空間線索</span>
+                        <h3 class="text-base sm:text-lg font-black text-[#4a3b32]">從地形圖找線索，推論成因並思考資料限制</h3>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs sm:text-sm font-bold text-[#5c4738]">1. 地圖線索與你們推測的核心成因：</label>
+                        <textarea id="grp-reason" rows="2" oninput="saveProgress()" placeholder="例如：從地形圖看到城市一在高山／靠海／山脈東側，推測是因為……造成兩地氣候不同。"
+                            class="w-full px-3.5 py-2.5 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none"></textarea>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-[#9a8675]">核心關鍵詞（點選加入）：</span>
+                            <div id="neutralKeywordChips" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+                        <input type="text" id="grp-core" oninput="saveProgress()" placeholder="小組歸納的核心關鍵詞（例：海拔高度、海陸性質...）"
+                            class="w-full px-3.5 py-2 rounded-2xl border border-[#e2c282] text-base sm:text-sm bg-[#fffaf0] focus:bg-white focus:border-[#c88a2e] outline-none font-bold text-[#4a3b32]">
+                    </div>
+
+                    <!-- 靈魂反思題 -->
+                    <div class="bg-[#fbf2dc] border-l-4 border-[#c88a2e] p-3.5 sm:p-4 rounded-2xl space-y-2">
+                        <label class="block text-xs sm:text-sm font-black text-[#7c5012] flex items-start gap-1.5">
+                            <i data-lucide="help-circle" class="w-4 h-4 text-[#c88a2e] shrink-0 mt-0.5"></i>
+                            <span>2. 關鍵反思：僅憑地形圖夠嗎？還需要查哪種地圖或資料？</span>
+                        </label>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="appendNeedMapToQ6('全球洋流圖')" class="px-3 py-1 rounded-full bg-white hover:bg-[#f6e8c8] border border-[#e2c282] text-xs font-bold text-[#7c5012] transition">+ 全球洋流圖</button>
+                            <button type="button" onclick="appendNeedMapToQ6('氣壓帶與風帶圖')" class="px-3 py-1 rounded-full bg-white hover:bg-[#f6e8c8] border border-[#e2c282] text-xs font-bold text-[#7c5012] transition">+ 氣壓帶與風帶圖</button>
+                            <button type="button" onclick="appendNeedMapToQ6('季風風向圖')" class="px-3 py-1 rounded-full bg-white hover:bg-[#f6e8c8] border border-[#e2c282] text-xs font-bold text-[#7c5012] transition">+ 季風風向圖</button>
+                            <button type="button" onclick="appendNeedMapToQ6('氣團來源圖')" class="px-3 py-1 rounded-full bg-white hover:bg-[#f6e8c8] border border-[#e2c282] text-xs font-bold text-[#7c5012] transition">+ 氣團來源圖</button>
+                            <button type="button" onclick="appendNeedMapToQ6('地形圖已足夠（可看出海拔／山脈／距海遠近）')" class="px-3 py-1 rounded-full bg-white hover:bg-[#eaf4ea] border border-[#b7d6b7] text-xs font-bold text-[#3a6b48] transition">+ 地形圖已足夠</button>
+                        </div>
+                        <input type="text" id="grp-q6" oninput="saveProgress()" placeholder="簡短說明原因（地形圖看得到／看不到什麼？）"
+                            class="w-full px-3.5 py-2 rounded-2xl border border-[#e6cf9e] text-base sm:text-sm bg-white focus:border-[#c88a2e] outline-none">
+                    </div>
+                </div>
+
+                <!-- 步驟 ③｜AI 查證與因果收斂 -->
+                <div id="sec-step3" class="scroll-mt-32 journal-card p-4 sm:p-6 rounded-[1.75rem] space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5">
+                        <div>
+                            <span class="text-[11px] font-black text-[#b0761c] tracking-widest">步驟 ③・查證與收斂</span>
+                            <h3 class="text-base sm:text-lg font-black text-[#4a3b32]">AI 查證與最終因果結論</h3>
+                        </div>
+                        <button onclick="verifyWithAI()" id="aiVerifyBtn"
+                            class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-full text-xs font-bold bg-[#5c4738] hover:bg-[#c88a2e] text-[#fff8ea] transition shadow-sm flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#f7cb6a]"></i>
+                            <span>AI 查證我們的推論</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-bold text-[#786557]">AI 查證回饋區（按下按鈕會讀取步驟 ①② 與此欄補充內容，並保留你原本寫的文字）：</label>
+                        <textarea id="grp-ai" rows="4" oninput="saveProgress()" placeholder="可先補充想問 AI 的問題，或直接點選「AI 查證我們的推論」，系統會保留你原本的文字並在下方附上查證回饋..."
+                            class="w-full px-3.5 py-2.5 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                            <label class="block text-xs sm:text-sm font-bold text-[#5c4738]">修正後的最終結論（用「→」串聯因果，回答探究問題）：</label>
+                            <button type="button" onclick="insertFlowTemplate()" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f4dfae] border border-[#e6cf9e] text-[11px] font-bold text-[#8c5a14] transition">
+                                + 套用「→」句型
+                            </button>
+                        </div>
+                        <textarea id="grp-conclusion" rows="2" oninput="saveProgress()" placeholder="例：［地理條件］→［氣溫／水氣變化］→［氣候結果］（查證後新補充了...）"
+                            class="w-full px-3.5 py-2.5 rounded-2xl border border-[#e2c282] text-base sm:text-sm bg-[#fffaf0] focus:bg-white focus:border-[#c88a2e] outline-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. 成果輸出列（溫潤可可木質調） -->
+            <div id="sec-padlet" class="scroll-mt-32 bg-[#4a3b32] text-[#fdf8ee] p-4 sm:p-6 rounded-[1.75rem] shadow-lg flex flex-col lg:flex-row items-center justify-between gap-3.5">
+                <div class="text-center lg:text-left">
+                    <p class="text-[#f5ca6d] text-xs font-black tracking-wider mb-0.5">小組成果交件（Padlet / PDF 報告）</p>
+                    <p class="text-xs text-[#e0d2c0]">已自動整理為 Padlet 五項規範，PDF 完整收錄組員姓名與雙城氣候圖</p>
+                </div>
+                <div class="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-2 w-full lg:w-auto shrink-0">
+                    <button onclick="openPadletPreviewModal()" class="bg-[#614f43] hover:bg-[#725d50] border border-[#7c6658] text-[#fdf8ee] font-bold px-3.5 py-2.5 rounded-full text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="eye" class="w-4 h-4 text-[#f5ca6d]"></i> 預覽 Padlet
+                    </button>
+                    <button onclick="copyPadletPost()" class="bg-[#e6b34d] hover:bg-[#f0c05e] text-[#4a3b32] font-black px-4 py-2.5 rounded-full text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="clipboard-copy" class="w-4 h-4"></i> 複製貼文
+                    </button>
+                    <button onclick="downloadDualChartPNG()" class="bg-[#614f43] hover:bg-[#725d50] border border-[#7c6658] text-[#fde6b0] font-bold px-3.5 py-2.5 rounded-full text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="image-down" class="w-4 h-4"></i> 氣候圖 PNG
+                    </button>
+                    <button onclick="downloadWorksheetPDF()" class="bg-[#568a65] hover:bg-[#497a57] text-white font-bold px-4 py-2.5 rounded-full text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="file-down" class="w-4 h-4"></i> 報告 PDF
+                    </button>
+                    <button onclick="openResetModal()" class="col-span-2 sm:col-span-1 px-3 py-2.5 rounded-full bg-[#614f43] hover:bg-rose-700 text-[#d8c8b6] hover:text-white transition text-xs font-bold flex items-center justify-center gap-1.5" title="清除本階段草稿">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="sm:hidden">清空草稿</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 視圖二：⭐ 加分比較模式（含課本經典城市自由比較）                        -->
+        <!-- =================================================================== -->
+        <section id="view-bonus" class="view-section space-y-5">
+            <div class="bg-gradient-to-br from-[#fff9eb] via-[#fdf2d2] to-[#fae6be]/80 p-5 sm:p-6 rounded-[1.75rem] border border-[#e4c88c] shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="inline-flex items-center gap-1 bg-[#d4922a] text-white text-xs font-black px-3 py-1 rounded-full mb-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> 自由探索・加分挑戰
+                        </span>
+                        <h2 class="text-xl sm:text-2xl font-black text-[#4a3b32]">自選城市・課本與世界代表城市比較</h2>
+                        <p class="text-xs sm:text-sm text-[#786557] mt-0.5">收錄全部 35 座世界與課本代表城市（標有 ★課本），歡迎自由配對探索並匯出加分報告！</p>
+                    </div>
+                    <button onclick="switchView('workshop')" class="px-3.5 py-2 rounded-full bg-white hover:bg-[#f6e8c8] border border-[#e3d2b4] text-xs font-bold text-[#5c4738] transition">
+                        ← 返回小組探究
+                    </button>
+                </div>
+
+                <!-- 自由雙城選擇器 + 課本經典推薦對決 -->
+                <div class="bg-white/95 p-4 rounded-3xl border border-[#eadcc2] space-y-3">
+                    <div class="grid sm:grid-cols-12 gap-2.5 items-center">
+                        <div class="sm:col-span-5">
+                            <label class="block text-[11px] font-black text-[#9a6719] mb-1">自由選擇城市一</label>
+                            <select id="bonusCityASelect" onchange="renderBonusComparison()" class="w-full px-3.5 py-2 rounded-2xl border border-[#e3d2b4] bg-[#fdfaf3] font-bold text-sm text-[#4a3b32] outline-none focus:border-[#c88a2e]"></select>
+                        </div>
+                        <div class="sm:col-span-2 text-center font-black text-[#c88a2e] text-sm py-1">VS</div>
+                        <div class="sm:col-span-5">
+                            <label class="block text-[11px] font-black text-[#5c4738] mb-1">自由選擇城市二</label>
+                            <select id="bonusCityBSelect" onchange="renderBonusComparison()" class="w-full px-3.5 py-2 rounded-2xl border border-[#e3d2b4] bg-[#fdfaf3] font-bold text-sm text-[#4a3b32] outline-none focus:border-[#c88a2e]"></select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-dashed border-[#eadcc2] text-xs">
+                        <span class="text-[11px] font-bold text-[#9a8675]">課本與經典推薦對決：</span>
+                        <button onclick="setBonusPair('新加坡', '古雅巴')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f3dca8] border border-[#e6cf9e] font-bold text-[#7c5012] transition">★ 新加坡 VS 古雅巴（雨林與莽原）</button>
+                        <button onclick="setBonusPair('塔曼拉瑟特', '哈密')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f3dca8] border border-[#e6cf9e] font-bold text-[#7c5012] transition">★ 塔曼拉瑟特 VS 哈密（熱帶與溫帶沙漠）</button>
+                        <button onclick="setBonusPair('雅庫次克', '巴羅')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f3dca8] border border-[#e6cf9e] font-bold text-[#7c5012] transition">★ 雅庫次克 VS 巴羅（副極地與苔原）</button>
+                        <button onclick="setBonusPair('邁阿密', '羅馬')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f3dca8] border border-[#e6cf9e] font-bold text-[#7c5012] transition">★ 邁阿密 VS 羅馬（夏雨與冬雨）</button>
+                        <button onclick="setBonusPair('花蓮', '新潟')" class="px-3 py-1 rounded-full bg-[#fbf0d7] hover:bg-[#f3dca8] border border-[#e6cf9e] font-bold text-[#7c5012] transition">花蓮 VS 新潟（迎冬風對決）</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 加分雙城氣候圖與地形圖 -->
+            <div class="journal-card p-4 sm:p-6 rounded-[1.75rem] grid md:grid-cols-2 gap-4 sm:gap-6">
+                <div class="space-y-3 bg-[#faf4e8]/70 p-3.5 rounded-3xl border border-[#eadcc2]">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-black text-[#4a3b32] text-base flex items-center gap-2">
+                            <span class="bg-[#d4922a] text-white text-xs px-2.5 py-0.5 rounded-full">城市一</span>
+                            <span id="bonusCityAName">--</span>
+                        </h4>
+                        <span id="bonusCityACoord" class="text-[11px] font-mono text-[#786557] bg-white px-2.5 py-0.5 rounded-full border border-[#e3d2b4]">--</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#eadcc2]">
+                        <canvas id="bonusCanvasA" width="380" height="250" class="w-full h-auto"></canvas>
+                        <div id="bonusStatsA" class="mt-2 pt-2 border-t border-stone-100 grid grid-cols-4 gap-1 text-center text-[11px]"></div>
+                    </div>
+                    <div class="aspect-video rounded-2xl overflow-hidden border border-[#e3d2b4] bg-stone-200">
+                        <iframe id="bonusMapA" class="w-full h-full border-none" loading="lazy" allowfullscreen></iframe>
+                    </div>
+                </div>
+
+                <div class="space-y-3 bg-[#faf4e8]/70 p-3.5 rounded-3xl border border-[#eadcc2]">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-black text-[#4a3b32] text-base flex items-center gap-2">
+                            <span class="bg-[#5c4738] text-[#fde6b0] text-xs px-2.5 py-0.5 rounded-full">城市二</span>
+                            <span id="bonusCityBName">--</span>
+                        </h4>
+                        <span id="bonusCityBCoord" class="text-[11px] font-mono text-[#786557] bg-white px-2.5 py-0.5 rounded-full border border-[#e3d2b4]">--</span>
+                    </div>
+                    <div class="bg-white rounded-2xl p-2.5 border border-[#eadcc2]">
+                        <canvas id="bonusCanvasB" width="380" height="250" class="w-full h-auto"></canvas>
+                        <div id="bonusStatsB" class="mt-2 pt-2 border-t border-stone-100 grid grid-cols-4 gap-1 text-center text-[11px]"></div>
+                    </div>
+                    <div class="aspect-video rounded-2xl overflow-hidden border border-[#e3d2b4] bg-stone-200">
+                        <iframe id="bonusMapB" class="w-full h-full border-none" loading="lazy" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 加分挑戰作答區 -->
+            <div class="journal-card p-4 sm:p-6 rounded-[1.75rem] space-y-3.5">
+                <h3 class="text-base font-black text-[#4a3b32] flex items-center gap-2">
+                    <i data-lucide="award" class="w-4 h-4 text-[#c88a2e]"></i> 加分探索小記
+                </h3>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#786557] mb-1">班級／座號／姓名（或組員）</label>
+                        <input type="text" id="bonus-name" placeholder="例：104班 08王小明"
+                            class="w-full px-3.5 py-2 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#786557] mb-1">我設計的比較問題</label>
+                        <input type="text" id="bonus-question" placeholder="例：為何這兩座城市的冬季降水差這麼多？"
+                            class="w-full px-3.5 py-2 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#786557] mb-1">我的觀察發現與成因推論（可用 → 表示因果）</label>
+                    <textarea id="bonus-finding" rows="3" placeholder="寫下從氣候圖與地形圖觀察到的差異，以及推測的地理成因..."
+                        class="w-full px-3.5 py-2.5 rounded-2xl border border-[#e3d2b4] text-base sm:text-sm bg-[#fdfaf3] focus:bg-white focus:border-[#c88a2e] outline-none"></textarea>
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                    <button onclick="copyBonusPadlet()" class="flex-1 sm:flex-none bg-[#e6b34d] hover:bg-[#f0c05e] text-[#4a3b32] font-black px-5 py-2.5 rounded-full text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="clipboard-copy" class="w-4 h-4"></i> 複製加分 Padlet 貼文
+                    </button>
+                    <button onclick="downloadBonusPDF()" class="flex-1 sm:flex-none bg-[#568a65] hover:bg-[#497a57] text-white font-bold px-5 py-2.5 rounded-full text-xs sm:text-sm transition shadow-sm flex items-center justify-center gap-1.5">
+                        <i data-lucide="file-down" class="w-4 h-4"></i> 下載加分報告 PDF
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- 視圖三：六組分組與 12 任務總覽（組間互學與教師統整用）                  -->
+        <!-- =================================================================== -->
+        <section id="view-overview" class="view-section space-y-6">
+            <!-- 教師全班統整看板（預設隱藏，輸入密碼 00000 開啟教師導學後自動顯示） -->
+            <div id="overviewTeacherSynthesis" class="hidden bg-gradient-to-br from-stone-900 via-stone-900 to-amber-950 text-stone-100 p-5 sm:p-7 rounded-3xl shadow-xl border border-amber-500/40 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-700">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 bg-amber-500 text-stone-900 text-[11px] font-black px-2.5 py-0.5 rounded-full mb-1.5">
+                            <i data-lucide="presentation" class="w-3.5 h-3.5"></i> 教師全班統整看板
+                        </span>
+                        <h2 class="text-lg sm:text-2xl font-black text-white">六組「初階 → 進階」設計用意與核心結論總覽</h2>
+                        <p class="text-xs text-stone-300 mt-0.5">課程尾聲可投影此區，帶領全班看見每組如何從「單一地形／位置因子」跨越到「多重氣候交互作用」</p>
+                    </div>
+                </div>
+                <div id="overviewSynthesisGrid" class="grid md:grid-cols-2 gap-3.5 text-xs"></div>
+                <div class="bg-amber-500/15 border border-amber-400/40 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed text-amber-100">
+                    <p class="font-black text-amber-400 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="compass" class="w-4 h-4"></i> 全班最終大結論（給學生的核心帶走概念）
+                    </p>
+                    <p>一個地區的氣候從來不只是「緯度」或「地形圖上看到的樣子」就能單獨決定；地形圖能提供<strong>緯度、海拔、海陸位置與山脈走向</strong>，但必須結合看不見的<strong>洋流、氣壓帶與風帶季移、季風與氣團變性</strong>等動態過程，才能完整解釋全球氣候的多樣性。</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 sm:p-7 rounded-3xl shadow-sm border border-amber-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-stone-100">
+                    <div>
+                        <span class="text-xs font-black text-amber-700 uppercase tracking-wider">六組兩階段分組配置</span>
+                        <h2 class="text-xl sm:text-2xl font-black text-stone-900 mt-0.5">全班探究任務與組間互學總覽</h2>
+                    </div>
+                    <p class="text-xs text-stone-500">點擊任一組別任務即可直接進入工作坊開始觀察</p>
+                </div>
+
+                <!-- 六組對應卡片 -->
+                <div id="overviewGroupsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- 12 組任務對照表（教師導學模式開啟時自動顯示核心成因與概念） -->
+            <div class="bg-white p-5 sm:p-7 rounded-3xl shadow-sm border border-stone-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-base sm:text-lg font-black text-stone-900 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-amber-600 rounded-full"></span> 12 項區域氣候探究任務清單
+                    </h3>
+                    <span id="overviewTeacherBadge" class="text-xs font-bold text-stone-400">學生版（核心成因已隱藏）</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="bg-amber-50 text-stone-700">
+                                <th class="border border-stone-200 p-2.5 text-left font-black w-20">層次</th>
+                                <th class="border border-stone-200 p-2.5 text-left font-black w-36">探究城市</th>
+                                <th class="border border-stone-200 p-2.5 text-left font-black">主要探究問題</th>
+                                <th class="teacher-col hidden border border-stone-200 p-2.5 text-left font-black bg-amber-100/70 text-amber-900">核心成因（教師參考）</th>
+                                <th class="teacher-col hidden border border-stone-200 p-2.5 text-left font-black bg-amber-100/70 text-amber-900">核心概念與關鍵提問</th>
+                                <th class="border border-stone-200 p-2.5 text-center font-black w-20">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="overviewTasksBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 頁尾署名 -->
+    <footer class="mt-auto border-t border-amber-200/70 bg-amber-50/60 py-5 text-center space-y-1">
+        <p class="text-xs sm:text-sm font-bold text-stone-600 tracking-wider">世界氣候比一比｜花蓮女中 地理代理 YBC 製作</p>
+        <p class="text-[11px] text-stone-400 font-medium">版本 v19.0｜更新日期：2026.12.16</p>
+    </footer>
+
+    <!-- API 金鑰設定彈窗 -->
+    <div id="settingsModal" onclick="if(event.target === this) closeSettingsModal()" class="hidden fixed inset-0 z-[90] bg-stone-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-amber-200 relative">
+            <button onclick="closeSettingsModal()" class="absolute top-5 right-5 text-stone-400 hover:text-stone-700 p-1.5 rounded-xl hover:bg-stone-100 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-3 mb-4">
+                <div class="bg-amber-100 text-amber-700 p-2.5 rounded-xl"><i data-lucide="key-round" class="w-5 h-5"></i></div>
+                <div>
+                    <h3 class="text-base font-black text-stone-900">API 金鑰設定（STEP 4 選用）</h3>
+                    <p class="text-xs text-stone-500">Canvas 分享版免填寫；部署至 GitHub Pages 時可選填</p>
+                </div>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1.5">Gemini API Key</label>
+                    <input type="password" id="geminiKeyInput" placeholder="貼上 AIza... 開頭的 Gemini API Key"
+                        class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white">
+                    <p class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">金鑰僅儲存於您的瀏覽器本機，不會上傳至 GitHub。未填寫時，步驟 ③ 仍會提供離線基礎地理資料供學生核對。</p>
+                </div>
+                <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                    <div class="text-xs text-stone-600">
+                        <p class="font-bold text-amber-900">沒有 API 金鑰？</p>
+                        <p class="text-[11px] text-stone-500">可直接開啟 Gemini 分享版，登入個人帳號即可使用 AI 查證推論。</p>
+                    </div>
+                    <a href="https://share.gemini.google/gd0nriJzQR5i" target="_blank" rel="noopener noreferrer" data-gemini-share-link
+                        class="shrink-0 w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>在自己的 Gemini 中開啟</span>
+                    </a>
+                </div>
+            </div>
+            <div class="flex gap-2.5 mt-5 pt-4 border-t border-stone-100">
+                <button onclick="saveApiKey()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm transition shadow">儲存</button>
+                <button onclick="clearApiKey()" class="px-4 py-2.5 rounded-xl border border-stone-200 text-stone-600 hover:bg-rose-50 hover:text-rose-600 font-bold text-sm transition">清除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 清除確認彈窗（取代原生 confirm） -->
+    <div id="resetModal" onclick="if(event.target === this) closeResetModal()" class="hidden fixed inset-0 z-[90] bg-stone-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-amber-200 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-base font-black text-stone-900">確定要清空本階段填寫內容？</h3>
+                <p class="text-xs text-stone-500 mt-1">僅會清除目前這個組別與階段的草稿，不會影響其他階段。</p>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-600 font-bold text-sm hover:bg-stone-50">取消</button>
+                <button onclick="confirmResetProgress()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">確定清空</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 教師導學密碼驗證彈窗 -->
+    <div id="teacherPwdModal" onclick="if(event.target === this) closeTeacherPwdModal()" class="hidden fixed inset-0 z-[90] bg-stone-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-amber-200 space-y-4 relative">
+            <button onclick="closeTeacherPwdModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-700 p-1.5 rounded-xl hover:bg-stone-100 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="lock" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-black text-stone-900">教師導學密碼驗證</h3>
+                    <p class="text-xs text-stone-500">請輸入教師密碼以解鎖核心成因與引導追問</p>
+                </div>
+            </div>
+            <div>
+                <input type="password" inputmode="numeric" id="teacherPwdInput" placeholder="請輸入密碼"
+                    onkeypress="if(event.key === 'Enter') submitTeacherPassword()"
+                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm text-center tracking-widest font-bold bg-stone-50 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none">
+                <p id="teacherPwdError" class="hidden text-xs font-bold text-rose-600 mt-1.5 text-center">密碼錯誤，請重新輸入。</p>
+            </div>
+            <div class="flex gap-2.5 pt-1">
+                <button onclick="closeTeacherPwdModal()" class="flex-1 py-2.5 rounded-xl border border-stone-200 text-stone-600 font-bold text-sm hover:bg-stone-50">取消</button>
+                <button onclick="submitTeacherPassword()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow">解鎖開啟</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Padlet 成果貼文預覽視窗 -->
+    <div id="padletPreviewModal" onclick="if(event.target === this) closePadletPreviewModal()" class="hidden fixed inset-0 z-[90] bg-stone-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-amber-200 relative max-h-[88vh] flex flex-col">
+            <button onclick="closePadletPreviewModal()" class="absolute top-4 right-4 text-stone-400 hover:text-stone-700 p-1.5 rounded-xl hover:bg-stone-100 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="mb-3 pr-8">
+                <span class="text-[11px] font-black text-amber-700 uppercase tracking-wider">Padlet 五項規範檢查</span>
+                <h3 class="text-base sm:text-lg font-black text-stone-900">小組 Padlet 貼文預覽</h3>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-3 text-xs text-amber-900 space-y-1">
+                <p class="font-bold">上傳 Padlet 前請確認已附上兩張圖片：</p>
+                <p>1. 雙城氣候圖（可點下方「下載氣候圖 PNG」取得）　2. 自行標註線索的地形圖截圖</p>
+            </div>
+            <pre id="padletPreviewContent" class="flex-1 overflow-y-auto custom-scroll bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs sm:text-sm text-stone-800 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+            <div class="flex flex-wrap gap-2.5 mt-4 pt-3 border-t border-stone-100">
+                <button onclick="copyPadletPost()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-stone-900 font-black py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="clipboard-copy" class="w-4 h-4"></i> 一鍵複製貼文
+                </button>
+                <button onclick="downloadDualChartPNG()" class="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-amber-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                    <i data-lucide="image-down" class="w-4 h-4"></i> 下載氣候圖 PNG
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // 【GitHub Pages 部署設定】全站「在自己的 Gemini 中開啟」分享連結
+        const GEMINI_SHARE_URL = "https://share.gemini.google/gd0nriJzQR5i";
+        const VERSION_LABEL = "v2.0・2026.12.16";
+        const TEACHER_PASSWORD = "00000";
+
+        // =========================================================================
+        // 35 座世界與課本代表城市資料庫（含 1–12 月均溫、降水量、實際蒸發散量）
+        // 標記 isTextbook: true 者嚴格對齊課本氣候圖數據
+        // =========================================================================
+        const inquiryCities = [
+            // --- 10 座課本經典城市（★課本） ---
+            {
+                name: "新加坡", country: "新加坡", isTextbook: true, lat: 1.4, lng: 103.8,
+                temps: [26.4, 27.1, 27.5, 27.9, 28.0, 27.8, 27.4, 27.4, 27.2, 27.4, 26.8, 26.3],
+                rains: [198, 152, 170, 140, 158, 139, 145, 142, 176, 168, 254, 308],
+                et:    [115, 118, 136, 128, 125, 115, 117, 121, 120, 120, 108, 116],
+                summary: "緊鄰赤道，終年受赤道低壓帶（ITCZ）上升氣流影響，全年高溫（約27°C）、年溫差極小、全年降水量均大於實際蒸發散量。"
+            },
+            {
+                name: "古雅巴", country: "巴西", isTextbook: true, lat: -15.6, lng: -56.0,
+                temps: [27.7, 27.6, 27.8, 27.0, 25.5, 24.0, 24.0, 26.0, 28.0, 25.6, 26.9, 27.6],
+                rains: [215, 198, 180, 130, 58, 20, 11, 15, 62, 122, 162, 198],
+                et:    [131, 120, 125, 112, 102, 74, 28, 18, 35, 86, 124, 131],
+                summary: "位於南半球低緯度內陸，終年高溫但乾濕季極為分明：11–3 月受赤道低壓帶南移影響多雨，6–8 月副熱帶高壓北移而乾燥。"
+            },
+            {
+                name: "羅馬", country: "義大利", isTextbook: true, lat: 41.9, lng: 12.5,
+                temps: [7.5, 8.2, 10.3, 12.6, 17.5, 21.0, 24.0, 24.4, 20.8, 16.5, 11.4, 8.2],
+                rains: [67, 73, 58, 81, 53, 34, 19, 37, 73, 113, 115, 81],
+                et:    [22, 28, 54, 82, 114, 120, 50, 28, 52, 54, 30, 29],
+                summary: "位居地中海沿岸，夏季受副熱帶高壓控制晴朗炎熱、蒸發散量高於降水；冬季西風帶南移帶來鋒面降雨，為標準夏乾冬雨型氣候。"
+            },
+            {
+                name: "邁阿密", country: "美國", isTextbook: true, lat: 25.8, lng: -80.2,
+                temps: [20.1, 21.0, 22.1, 23.9, 26.5, 28.1, 28.9, 28.9, 28.5, 25.8, 23.2, 21.4],
+                rains: [55, 61, 78, 72, 129, 206, 106, 150, 195, 121, 72, 48],
+                et:    [86, 70, 64, 82, 128, 148, 158, 152, 122, 102, 88, 66],
+                summary: "瀕臨大西洋與墨西哥灣暖流，終年溫暖濕潤（最冷月逾20°C），夏秋受暖濕信風與熱帶氣旋影響降雨豐沛，冬季相對較少雨。"
+            },
+            {
+                name: "溫哥華", country: "加拿大", isTextbook: true, lat: 49.2, lng: -123.1,
+                temps: [3.2, 4.8, 6.5, 9.1, 12.4, 15.2, 17.6, 17.6, 14.6, 10.1, 6.0, 3.5],
+                rains: [154, 123, 114, 85, 67, 55, 38, 38, 53, 113, 181, 178],
+                et:    [5, 10, 24, 46, 76, 86, 80, 34, 32, 24, 8, 5],
+                summary: "位處北美大陸西岸，終年受盛行西風與阿拉斯加暖流調節，冬暖夏涼、年溫差小，秋冬季迎風面降水豐沛。"
+            },
+            {
+                name: "雅庫次克", country: "俄羅斯", isTextbook: true, lat: 62.0, lng: 129.7,
+                temps: [-41.2, -35.2, -20.5, -5.8, 7.2, 15.4, 18.2, 14.8, 5.8, -11.5, -30.2, -39.2],
+                rains: [9, 8, 7, 9, 19, 36, 39, 37, 30, 19, 16, 11],
+                et:    [0, 0, 2, 20, 48, 30, 34, 32, 22, 5, 0, 0],
+                summary: "深居歐亞大陸高緯度內陸，冬季極端嚴寒近 -40°C、夏季短暫溫暖，年溫差逼近 60°C，降水量少且集中於夏季。"
+            },
+            {
+                name: "沃斯托克", country: "南極", isTextbook: true, lat: -77.5, lng: 106.0,
+                temps: [-28.2, -41.5, -54.2, -57.2, -57.8, -58.5, -60.0, -59.5, -58.9, -50.8, -37.2, -28.0],
+                rains: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1],
+                et:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                summary: "位於南極冰蓋高原內陸（海拔約3,488m），終年受極地高壓籠罩，各月均溫皆低於 -28°C，全年幾無降水且蒸發散量為 0 mm。"
+            },
+            {
+                name: "巴羅", country: "美國", isTextbook: true, lat: 71.3, lng: -156.8,
+                temps: [-25.5, -28.0, -26.2, -19.2, -6.5, 1.2, 4.5, 2.8, -0.8, -10.5, -19.8, -24.0],
+                rains: [4, 4, 4, 5, 5, 8, 22, 23, 15, 11, 7, 4],
+                et:    [0, 0, 0, 12, 28, 10, 15, 20, 12, 2, 0, 0],
+                summary: "位於阿拉斯加北極海沿岸，高緯度導致冬季漫長嚴寒，僅 6–8 月短暫高於 0°C（最暖月約 4.5°C），屬典型極地苔原氣候。"
+            },
+            {
+                name: "塔曼拉瑟特", country: "阿爾及利亞", isTextbook: true, lat: 22.8, lng: 5.5,
+                temps: [12.8, 15.0, 18.4, 22.2, 26.2, 28.9, 28.5, 27.8, 26.4, 22.0, 17.5, 13.8],
+                rains: [2, 1, 5, 2, 5, 7, 5, 8, 7, 6, 1, 1],
+                et:    [10, 8, 8, 8, 9, 6, 4, 7, 8, 6, 6, 8],
+                summary: "位於撒哈拉沙漠腹地、北回歸線附近，終年受副熱帶高氣壓下沉氣流控制，年雨量僅 54 mm，蒸發散量遠大於降水量。"
+            },
+            {
+                name: "哈密", country: "中國", isTextbook: true, lat: 42.8, lng: 93.5,
+                temps: [-10.5, -4.5, 5.5, 14.0, 20.5, 25.0, 26.8, 25.2, 18.5, 10.2, 0.2, -8.2],
+                rains: [0.4, 0.4, 0.5, 0.6, 1.0, 1.4, 1.6, 1.4, 0.8, 0.3, 0.2, 0.2],
+                et:    [6, 6, 8, 10, 13, 16, 21, 19, 12, 9, 7, 6],
+                summary: "深居歐亞大陸中緯度內陸盆地，距海極遠且高山阻隔水氣，年降水量不足 10 mm，冬寒夏熱、年溫差高達 37°C。"
+            },
+
+            // --- 其餘 14 座主線跨國代表城市（與上述 10 城組成 24 座不重複主線城） ---
+            {
+                name: "基多", country: "厄瓜多", isTextbook: false, lat: -0.2, lng: -78.5,
+                temps: [13.8, 13.8, 13.7, 13.8, 13.9, 13.8, 13.7, 13.9, 14.0, 13.8, 13.7, 13.8],
+                rains: [83, 111, 147, 171, 106, 40, 22, 25, 78, 128, 109, 78],
+                et:    [58, 56, 60, 58, 56, 48, 42, 44, 54, 58, 56, 56],
+                summary: "緊鄰赤道，但位於海拔 2,850 公尺的安地斯山間盆地，受高度氣溫垂直遞減效應影響，各月均溫穩定在 14°C 左右、終年涼爽。"
+            },
+            {
+                name: "雷克雅維克", country: "冰島", isTextbook: false, lat: 64.1, lng: -21.9,
+                temps: [0.0, 0.4, 1.0, 3.4, 6.8, 9.6, 11.2, 10.7, 7.9, 4.7, 1.8, 0.2],
+                rains: [82, 86, 81, 56, 53, 44, 53, 67, 74, 75, 79, 93],
+                et:    [4, 5, 10, 22, 42, 58, 66, 56, 36, 18, 8, 5],
+                summary: "鄰近北極圈（64°N）卻受北大西洋暖流強烈調節，最冷月均溫維持在 0°C 左右，年溫差僅約 11°C，全年多風多雨。"
+            },
+            {
+                name: "烏蘭巴托", country: "蒙古", isTextbook: false, lat: 47.9, lng: 106.9,
+                temps: [-21.6, -16.6, -7.4, 2.0, 10.1, 15.7, 18.2, 16.0, 9.6, 0.5, -11.9, -19.0],
+                rains: [2, 3, 4, 10, 18, 46, 73, 63, 28, 8, 5, 3],
+                et:    [0, 0, 2, 16, 38, 62, 74, 60, 32, 10, 0, 0],
+                summary: "深居歐亞大陸內陸高原，距海遙遠且山脈阻隔水氣，冬季酷寒低於 -20°C、年溫差近 40°C，年雨量僅約 260 mm 且集中於夏季。"
+            },
+            {
+                name: "倫敦", country: "英國", isTextbook: false, lat: 51.5, lng: -0.1,
+                temps: [5.2, 5.5, 7.6, 9.9, 13.3, 16.5, 18.7, 18.5, 15.7, 12.0, 8.0, 5.5],
+                rains: [55, 41, 42, 44, 49, 45, 45, 50, 49, 69, 59, 55],
+                et:    [12, 16, 30, 48, 72, 86, 92, 82, 56, 32, 18, 12],
+                summary: "位於高緯度歐洲西岸，全年受盛行西風與北大西洋暖流吹拂，冬季溫和（約 5°C）、夏季涼爽，年溫差僅約 13.5°C，全年有雨。"
+            },
+            {
+                name: "紐約", country: "美國", isTextbook: false, lat: 40.7, lng: -74.0,
+                temps: [0.6, 2.1, 6.1, 11.9, 17.1, 22.1, 24.9, 24.3, 20.4, 14.3, 8.7, 3.4],
+                rains: [92, 81, 109, 104, 101, 115, 117, 116, 109, 111, 91, 111],
+                et:    [8, 12, 28, 56, 92, 122, 138, 128, 88, 52, 24, 10],
+                summary: "雖緯度比倫敦低約 11 度，但位居北美大陸東岸，冬季易受極地大陸冷氣團南下影響，冬季較冷且年溫差達 24°C。"
+            },
+            {
+                name: "曼谷", country: "泰國", isTextbook: false, lat: 13.8, lng: 100.5,
+                temps: [27.0, 28.3, 29.5, 30.5, 29.9, 29.5, 29.0, 28.8, 28.3, 28.1, 27.8, 26.5],
+                rains: [13, 20, 42, 91, 248, 157, 175, 219, 334, 292, 50, 6],
+                et:    [85, 92, 115, 132, 145, 138, 135, 132, 128, 122, 108, 82],
+                summary: "位於北半球中南半島低緯區，5–10 月受赤道低壓帶北移與西南季風影響為顯著雨季，11–4 月則為乾季。"
+            },
+            {
+                name: "利馬", country: "秘魯", isTextbook: false, lat: -12.0, lng: -77.0,
+                temps: [22.6, 23.2, 22.7, 20.9, 18.8, 17.5, 16.8, 16.6, 16.9, 17.8, 19.3, 21.2],
+                rains: [1, 1, 1, 0, 1, 2, 2, 2, 2, 1, 0, 1],
+                et:    [14, 15, 14, 12, 10, 8, 8, 8, 9, 10, 11, 13],
+                summary: "位居南美西岸熱帶海岸，受秘魯涼流降溫逆溫與安地斯山背風效應影響，空氣穩定極難降雨，年雨量僅十餘毫米，但氣溫較同緯度涼爽。"
+            },
+            {
+                name: "薩爾瓦多", country: "巴西", isTextbook: false, lat: -13.0, lng: -38.5,
+                temps: [27.1, 27.3, 27.2, 26.5, 25.5, 24.5, 23.8, 23.9, 24.7, 25.7, 26.3, 26.8],
+                rains: [111, 121, 152, 322, 325, 251, 204, 136, 112, 122, 119, 132],
+                et:    [138, 132, 135, 122, 112, 102, 98, 104, 115, 125, 130, 136],
+                summary: "與利馬緯度相近且同樣靠海，但位居南美洲東岸，受巴西暖流與東南信風迎風帶來豐沛水氣，全年高溫多雨（年雨量逾 2,100 mm）。"
+            },
+            {
+                name: "里斯本", country: "葡萄牙", isTextbook: false, lat: 38.7, lng: -9.1,
+                temps: [11.6, 12.7, 14.9, 15.9, 18.0, 21.2, 23.1, 23.5, 22.1, 18.8, 15.0, 12.4],
+                rains: [100, 85, 53, 68, 54, 16, 4, 6, 33, 101, 128, 127],
+                et:    [32, 38, 56, 74, 88, 62, 24, 22, 48, 64, 42, 34],
+                summary: "位於北半球歐洲西南岸，6–8 月受副熱帶高壓控制炎熱乾燥，11–2 月受盛行西風影響多雨，為典型北半球地中海型氣候。"
+            },
+            {
+                name: "開普敦", country: "南非", isTextbook: false, lat: -33.9, lng: 18.4,
+                temps: [21.1, 21.2, 20.0, 17.4, 15.1, 13.2, 12.5, 13.0, 14.3, 16.4, 18.6, 20.3],
+                rains: [15, 17, 20, 41, 69, 93, 82, 77, 40, 30, 14, 17],
+                et:    [46, 42, 48, 56, 62, 52, 46, 50, 56, 58, 48, 46],
+                summary: "位於南半球非洲西南角，季節與北半球相反：12–2 月夏季溫暖乾燥，6–8 月冬季受南半球西風帶北移影響而降雨集中。"
+            },
+            {
+                name: "北京", country: "中國", isTextbook: false, lat: 39.9, lng: 116.4,
+                temps: [-3.1, 0.3, 6.7, 14.8, 20.8, 25.0, 26.7, 25.5, 20.4, 13.1, 4.8, -1.2],
+                rains: [3, 5, 9, 22, 34, 78, 175, 140, 49, 23, 10, 2],
+                et:    [4, 8, 24, 48, 72, 98, 125, 112, 68, 36, 14, 5],
+                summary: "與羅馬緯度相近但位處歐亞大陸東岸，受亞洲季風顯著影響，夏季東南季風帶來集中豪雨，冬季大陸冷高壓導致乾冷少雪。"
+            },
+            {
+                name: "孟買", country: "印度", isTextbook: false, lat: 19.1, lng: 72.9,
+                temps: [24.2, 24.8, 26.8, 28.6, 30.2, 29.2, 27.7, 27.5, 27.8, 28.8, 28.0, 25.8],
+                rains: [1, 1, 0, 1, 11, 523, 840, 560, 341, 89, 10, 2],
+                et:    [42, 46, 54, 60, 74, 125, 130, 128, 122, 110, 78, 52],
+                summary: "位居印度西岸、西高止山脈迎風面，6–9 月西南季風自阿拉伯海帶來驚人豪雨，11–4 月受東北乾風支配幾乎無雨。"
+            },
+            {
+                name: "朗伊爾城", country: "挪威", isTextbook: false, lat: 78.2, lng: 15.6,
+                temps: [-12.0, -13.0, -12.6, -9.2, -2.7, 3.2, 6.7, 5.6, 1.4, -4.1, -7.8, -10.3],
+                rains: [21, 17, 17, 10, 8, 9, 20, 23, 25, 21, 22, 23],
+                et:    [0, 0, 0, 2, 8, 24, 38, 32, 16, 4, 0, 0],
+                summary: "雖位於北緯 78° 極高緯度，但因北大西洋暖流最北端餘溫調節，冬季均溫約 -13°C（遠暖於同緯度地區），夏季短暫解凍。"
+            },
+            {
+                name: "努克", country: "格陵蘭", isTextbook: false, lat: 64.2, lng: -51.7,
+                temps: [-7.5, -7.8, -6.9, -3.2, 1.0, 4.6, 7.1, 6.8, 3.9, 0.0, -3.5, -5.8],
+                rains: [55, 52, 50, 47, 55, 62, 82, 93, 95, 70, 73, 55],
+                et:    [0, 0, 0, 4, 18, 36, 52, 46, 26, 8, 2, 0],
+                summary: "位於格陵蘭西岸沿海，受極地海洋與寒流調節，冬季不致像南極內陸般極端嚴寒，夏季短暫高於 0°C，形成寒帶苔原景觀。"
+            },
+
+            // --- 額外 11 座經典城市（供「⭐ 加分比較」自由探索） ---
+            {
+                name: "花蓮", country: "臺灣", isTextbook: false, lat: 24.0, lng: 121.6,
+                temps: [18.3, 18.7, 20.3, 22.8, 25.3, 27.5, 28.7, 28.4, 27.0, 24.9, 22.5, 19.7],
+                rains: [58, 75, 77, 77, 187, 166, 199, 259, 330, 351, 175, 84],
+                et:    [52, 56, 72, 88, 110, 128, 142, 138, 118, 96, 74, 58],
+                summary: "位於臺灣東岸，夏秋受颱風與共伴效應影響多雨，冬季迎東北季風仍有顯著降水，全年溫暖濕潤。"
+            },
+            {
+                name: "高雄", country: "臺灣", isTextbook: false, lat: 22.6, lng: 120.3,
+                temps: [19.7, 20.7, 23.0, 25.7, 27.8, 28.9, 29.4, 28.9, 28.5, 26.9, 24.5, 21.2],
+                rains: [19, 20, 39, 70, 198, 415, 391, 417, 242, 43, 27, 19],
+                et:    [62, 68, 86, 106, 128, 142, 148, 142, 128, 108, 82, 66],
+                summary: "位於臺灣西南側，夏季迎西南季風降雨豐沛，冬季位處中央山脈背風側而溫暖乾燥。"
+            },
+            {
+                name: "東京", country: "日本", isTextbook: false, lat: 35.7, lng: 139.7,
+                temps: [5.4, 6.1, 9.4, 14.3, 18.8, 21.9, 25.7, 26.9, 23.3, 18.0, 12.5, 7.7],
+                rains: [60, 57, 116, 134, 140, 168, 156, 155, 225, 235, 96, 58],
+                et:    [20, 24, 42, 68, 96, 112, 134, 138, 102, 68, 38, 22],
+                summary: "位於日本太平洋側，夏秋受梅雨與颱風影響多雨，冬季處於山地背風側而晴朗乾燥。"
+            },
+            {
+                name: "新潟", country: "日本", isTextbook: false, lat: 37.9, lng: 139.0,
+                temps: [2.8, 3.1, 6.2, 11.4, 16.7, 20.7, 24.7, 26.4, 22.4, 16.5, 10.6, 5.4],
+                rains: [191, 117, 114, 94, 103, 129, 193, 155, 155, 162, 211, 229],
+                et:    [14, 16, 32, 58, 88, 106, 128, 136, 98, 62, 32, 16],
+                summary: "位於日本海側，冬季西北季風越過日本海吸收水氣（氣團變性）並受越後山脈抬升，降下豐沛大雪。"
+            },
+            {
+                name: "首爾", country: "韓國", isTextbook: false, lat: 37.6, lng: 127.0,
+                temps: [-2.0, 0.7, 6.1, 12.6, 18.2, 22.7, 25.3, 26.1, 21.6, 15.0, 7.5, 0.2],
+                rains: [17, 28, 38, 79, 102, 130, 414, 348, 141, 52, 51, 25],
+                et:    [6, 12, 30, 62, 94, 118, 134, 132, 92, 54, 24, 8],
+                summary: "典型東亞溫帶季風氣候，7–8 月夏季雨量極為集中，冬季受大陸冷氣團影響乾冷。"
+            },
+            {
+                name: "杜拜", country: "阿拉伯聯合大公國", isTextbook: false, lat: 25.2, lng: 55.3,
+                temps: [19.1, 20.5, 23.6, 27.5, 31.4, 33.4, 35.5, 35.9, 33.3, 29.8, 25.4, 21.2],
+                rains: [19, 25, 22, 7, 1, 0, 1, 0, 0, 1, 3, 16],
+                et:    [28, 32, 30, 22, 16, 14, 14, 14, 16, 18, 22, 26],
+                summary: "位居波斯灣沿岸，終年受副熱帶高壓控制，夏季酷熱逾 35°C、年雨量不足 100 mm。"
+            },
+            {
+                name: "開羅", country: "埃及", isTextbook: false, lat: 30.0, lng: 31.2,
+                temps: [13.9, 15.2, 17.9, 21.6, 25.1, 27.8, 28.4, 28.3, 26.6, 23.8, 19.2, 15.3],
+                rains: [5, 4, 4, 1, 1, 0, 0, 0, 0, 1, 4, 5],
+                et:    [14, 16, 18, 16, 14, 12, 12, 12, 14, 16, 15, 14],
+                summary: "位於撒哈拉沙漠東北緣，副熱帶高壓控制使年雨量僅約 25 mm，夏季炎熱、日夜溫差大。"
+            },
+            {
+                name: "清奈", country: "印度", isTextbook: false, lat: 13.1, lng: 80.3,
+                temps: [24.9, 26.2, 28.2, 30.3, 32.1, 31.6, 30.4, 29.8, 29.4, 28.1, 26.3, 25.2],
+                rains: [26, 7, 15, 18, 44, 56, 100, 140, 147, 278, 377, 177],
+                et:    [82, 86, 98, 112, 128, 122, 118, 120, 118, 115, 104, 92],
+                summary: "位於印度半島東南岸，夏季處西高止山背風側，秋冬（10–12 月）東北季風經孟加拉灣帶來充沛水氣。"
+            },
+            {
+                name: "達爾文", country: "澳洲", isTextbook: false, lat: -12.5, lng: 130.8,
+                temps: [28.2, 28.0, 28.3, 28.5, 27.3, 25.3, 25.1, 26.1, 27.9, 29.2, 29.5, 29.1],
+                rains: [424, 371, 319, 100, 21, 2, 1, 5, 16, 70, 142, 252],
+                et:    [142, 134, 138, 128, 96, 56, 38, 44, 72, 112, 132, 140],
+                summary: "位於南半球澳洲北端，11–4 月受 ITCZ 南移與西北季風影響降下豪雨，5–10 月極度乾燥。"
+            },
+            {
+                name: "瓜亞基爾", country: "厄瓜多", isTextbook: false, lat: -2.2, lng: -79.9,
+                temps: [26.5, 26.7, 27.1, 27.0, 26.2, 24.9, 24.1, 24.3, 24.8, 25.0, 25.5, 26.4],
+                rains: [201, 332, 316, 207, 63, 18, 11, 3, 2, 5, 13, 62],
+                et:    [126, 124, 130, 124, 104, 72, 52, 42, 46, 54, 68, 102],
+                summary: "位於赤道附近的低平海岸，終年高溫（24–27°C），1–4 月受赤道低壓與暖海水影響為主要雨季。"
+            },
+            {
+                name: "溫尼伯", country: "加拿大", isTextbook: false, lat: 49.9, lng: -97.1,
+                temps: [-16.4, -13.2, -5.8, 4.4, 11.6, 17.0, 19.7, 18.8, 12.7, 5.0, -4.9, -13.2],
+                rains: [20, 14, 24, 30, 57, 90, 79, 77, 46, 38, 25, 21],
+                et:    [0, 0, 6, 32, 68, 96, 108, 94, 56, 24, 4, 0],
+                summary: "與溫哥華緯度相近但深居北美大陸中央，冬季嚴寒達 -16°C、年溫差高達 36°C，雨量集中於夏季。"
+            }
+        ];
+
+        // =========================================================================
+        // 六組兩階段跨國探究任務（24 座城市完全不重複，完整納入 10 張課本氣候圖）
+        // =========================================================================
+        const groupTasks = [
+            {
+                id: 1, name: "第一組",
+                theme: "打破「緯度決定氣溫」的迷思",
+                designIntent: "初階從「赤道上的涼爽城市（基多）」切入，讓學生先看見地形圖上找得到的海拔高度效應；進階轉向同在高緯度的「雷克雅維克 vs 雅庫次克」，逼出地形圖看不見的暖流與海陸熱力差異。",
+                guidedConclusion: "緯度只是氣溫的底色；海拔高度（垂直遞減）、距海遠近與沿岸洋流都能劇烈改寫一個地方的冷暖。",
+                stage1: {
+                    code: "初階一", cityA: "基多", cityB: "新加坡",
+                    question: "為何同樣位於赤道附近，基多終年涼爽，新加坡卻終年炎熱多雨？",
+                    coreCause: "海拔高度（2,850m 氣溫垂直遞減）",
+                    concept: "高度效應",
+                    essentialQ: "赤道附近一定終年酷熱嗎？"
+                },
+                stage2: {
+                    code: "進階七", cityA: "雷克雅維克", cityB: "雅庫次克",
+                    question: "為何雷克雅維克的緯度還比雅庫次克高，冬季氣溫卻高出近 40°C？",
+                    coreCause: "北大西洋暖流、盛行西風、海陸性質（海洋調節 vs 大陸內陸）",
+                    concept: "洋流與海陸調節",
+                    essentialQ: "緯度越高，冬天就一定越寒冷嗎？"
+                }
+            },
+            {
+                id: 2, name: "第二組",
+                theme: "海洋如何影響氣溫與年溫差？",
+                designIntent: "初階比較「溫哥華（西岸）vs 烏蘭巴托（內陸）」，建立海洋調節氣溫與提供水氣的基本直覺；進階改比同樣靠海的「倫敦 vs 紐約」，讓學生發現靠海在大陸東岸或西岸，受盛行風與氣團來源影響截然不同。",
+                guidedConclusion: "海洋的調節力必須搭配「風向」才有效：大陸西岸迎盛行西風吹入海洋暖濕空氣，大陸東岸冬季則常吹出寒冷的大陸氣團。",
+                stage1: {
+                    code: "初階二", cityA: "溫哥華", cityB: "烏蘭巴托",
+                    question: "為何兩地緯度相近（約 48–49°N），年溫差與年降水量卻相差如此懸殊？",
+                    coreCause: "海陸性質、距海遠近、盛行西風與地形阻隔",
+                    concept: "海陸性質與距海遠近",
+                    essentialQ: "為什麼靠近海洋的地區溫差較小？"
+                },
+                stage2: {
+                    code: "進階八", cityA: "倫敦", cityB: "紐約",
+                    question: "為何紐約的緯度比倫敦低了 11 度，冬季卻更冷、年溫差也大得多？",
+                    coreCause: "大陸東西岸位置、盛行西風、北大西洋暖流、極地大陸冷氣團南下",
+                    concept: "盛行風與氣團來源",
+                    essentialQ: "同樣靠海，大陸東岸與西岸的氣溫調節效果一樣嗎？"
+                }
+            },
+            {
+                id: 3, name: "第三組",
+                theme: "低緯度的乾濕變化與洋流逆轉",
+                designIntent: "初階比較南半球的「古雅巴」與北半球的「曼谷」，透過季節相反的雨季認識 ITCZ 隨太陽直射點移動；進階升級到同在南緯 12–13° 且都靠海的「利馬 vs 薩爾瓦多」，震撼學生「靠海竟然也能變沙漠」。",
+                guidedConclusion: "低緯度降水不只受太陽直射與 ITCZ 季移控制，更取決於信風是否由海吹向陸地，以及沿岸流經的是暖流還是會造成逆溫的涼流。",
+                stage1: {
+                    code: "初階三", cityA: "古雅巴", cityB: "曼谷",
+                    question: "為何兩地都位居熱帶且乾濕季分明，雨季出現的月份卻恰好相反？",
+                    coreCause: "南北半球季節相反、ITCZ（赤道低壓帶）季節移動",
+                    concept: "南北半球與風帶季移",
+                    essentialQ: "熱帶地區的雨季都出現在相同月份嗎？"
+                },
+                stage2: {
+                    code: "進階九", cityA: "利馬", cityB: "薩爾瓦多",
+                    question: "為何兩地緯度相近且同樣靠海，利馬極度乾燥，薩爾瓦多卻全年多雨？",
+                    coreCause: "沿岸洋流（秘魯涼流逆溫 vs 巴西暖流）、東南信風迎背風、安地斯山脈阻擋",
+                    concept: "洋流與大氣穩定度",
+                    essentialQ: "靠近海洋就一定容易下雨嗎？"
+                }
+            },
+            {
+                id: 4, name: "第四組",
+                theme: "大陸西岸冬雨 vs 東岸夏雨",
+                designIntent: "初階透過「里斯本 vs 開普敦」確認地中海型氣候「冬雨夏乾」跨半球對稱的規律；進階拿同在北緯 40° 左右的「羅馬（西岸）vs 北京（東岸）」正面對決，對比行星風帶與季風環流的根本差異。",
+                guidedConclusion: "中緯度大陸西岸受副熱帶高壓與西風帶交替控制形成「夏乾冬雨」，大陸東岸則因海陸熱力性質差異形成「夏雨冬乾」的季風氣候。",
+                stage1: {
+                    code: "初階四", cityA: "里斯本", cityB: "開普敦",
+                    question: "為何兩地同屬地中海型氣候（夏乾冬雨），降雨集中的月份卻剛好相反？",
+                    coreCause: "南北半球季節相反、副熱帶高壓與盛行西風帶季移",
+                    concept: "跨半球氣候對稱",
+                    essentialQ: "相同氣候類型的氣候圖長相一定一樣嗎？"
+                },
+                stage2: {
+                    code: "進階十", cityA: "羅馬", cityB: "北京",
+                    question: "為何羅馬與北京緯度相近，一地降雨集中在冬半年，另一地卻集中在夏半年？",
+                    coreCause: "大陸東西岸差異、副熱帶高壓與西風帶 vs 東亞季風環流",
+                    concept: "大陸東西岸降水季節差異",
+                    essentialQ: "緯度相同的兩地，雨季季節就會一樣嗎？"
+                }
+            },
+            {
+                id: 5, name: "第五組",
+                theme: "極端乾燥與豪雨季風的多重成因",
+                designIntent: "初階比較課本兩大沙漠「塔曼拉瑟特 vs 哈密」，引導學生從氣溫與蒸發散量區分熱帶與溫帶沙漠的成因差異；進階對比同處低緯濕潤區的「邁阿密 vs 孟買」，探究地形抬升與季風如何造就極端乾濕對比。",
+                guidedConclusion: "同樣是「沙漠」或「夏雨」，背後成因並不單一：高壓下沉與深居內陸造就不同溫度的沙漠，而季風配高山則會把雨量極度集中於夏季。",
+                stage1: {
+                    code: "初階五", cityA: "塔曼拉瑟特", cityB: "哈密",
+                    question: "為何兩地都極度乾燥（蒸發散量遠大於降水），冬季氣溫與年溫差卻差這麼多？",
+                    coreCause: "副熱帶高壓下沉氣流（熱帶沙漠）vs 深居內陸與地形阻隔（溫帶沙漠）",
+                    concept: "乾燥氣候的多重成因",
+                    essentialQ: "世界各地的沙漠形成原因都一樣嗎？"
+                },
+                stage2: {
+                    code: "進階十一", cityA: "邁阿密", cityB: "孟買",
+                    question: "為何兩地皆位於低緯度且夏季多雨，孟買的乾濕季反差與單月雨量卻極端得多？",
+                    coreCause: "南亞西南／東北季風完全轉向、西高止山脈迎風抬升 vs 暖流與全年信風水氣",
+                    concept: "季風與地形抬升",
+                    essentialQ: "低緯度沿海的夏雨型氣候，降水集中程度都一樣嗎？"
+                }
+            },
+            {
+                id: 6, name: "第六組",
+                theme: "極地世界的多樣面貌",
+                designIntent: "初階對比同處北極圈內的「巴羅 vs 朗伊爾城」，打破極地到處一樣冷的印象；進階對比南極內陸「沃斯托克」與格陵蘭沿海「努克」，看見冰原氣候（零蒸發）與苔原氣候（夏季解凍）的關鍵分界。",
+                guidedConclusion: "即使是高緯極地，仍深受洋流、海陸位置與冰蓋海拔影響；「最暖月是否高於 0°C」決定了能否解凍生長苔原，還是終年冰封的極地冰原。",
+                stage1: {
+                    code: "初階六", cityA: "巴羅", cityB: "朗伊爾城",
+                    question: "為何朗伊爾城更靠近北極點（78°N），冬季卻比巴羅（71°N）暖和超過 10°C？",
+                    coreCause: "北大西洋暖流最北端餘溫調節 vs 極地封凍海域與冷大陸影響",
+                    concept: "高緯度的洋流調節",
+                    essentialQ: "越靠近北極點，冬天就一定越冷嗎？"
+                },
+                stage2: {
+                    code: "進階十二", cityA: "沃斯托克", cityB: "努克",
+                    question: "為何同樣位於高緯度極地區，沃斯托克終年酷寒且零蒸發，努克夏季卻能解凍高於 0°C？",
+                    coreCause: "南極高海拔內陸冰蓋與極地高壓（冰原氣候）vs 沿海海洋調節（苔原氣候）",
+                    concept: "極地冰原與苔原的分界",
+                    essentialQ: "極地地區全年氣溫都在冰點以下嗎？"
+                }
+            }
+        ];
+
+        const teacherSixLayers = [
+            { layer: "第一層：位置", q: "這兩座城市分別位於地球的什麼緯度、半球與大陸方位？" },
+            { layer: "第二層：環境", q: "把地圖切換到全球／區域／地方尺度，你還看到了什麼地形？" },
+            { layer: "第三層：空間關係", q: "城市周圍的海洋、陸地或山脈，與城市之間有什麼位置關係？" },
+            { layer: "第四層：動態過程", q: "如果你是一團空氣，在抵達這座城市之前，可能經過海洋還是陸地？" },
+            { layer: "第五層：季節變化", q: "同一座城市到了不同季節，風向或氣壓帶是否會發生改變？" },
+            { layer: "第六層：因果推論", q: "如果移除其中一項地理條件（如山脈或暖流），氣候圖會怎麼變？" }
+        ];
+
+        // 全班共通的中性地理關鍵詞（不針對特定組別劇透）
+        const neutralGeoKeywords = [
+            "緯度位置", "海拔高度", "距海遠近", "海陸性質", "山脈阻擋",
+            "迎背風坡", "南北半球", "洋流性質", "盛行風向", "氣壓帶季移", "季風環流", "氣團來源"
+        ];
+
+        // =========================================================================
+        // 全域狀態管理
+        // =========================================================================
+        let activeView = 'workshop';
+        let activeGroupId = 1;
+        let activeStage = 'stage1';
+        let cityA = null;
+        let cityB = null;
+        let chartType = 'climate'; // 'climate' | 'scatter'
+        let syncScale = true;
+        let showET = true;
+        let mapLayer = 'p'; // 'p' 地形圖 | 'k' 衛星圖
+        let mapZoom = 6;
+        let teacherMode = false;
+
+        // =========================================================================
+        // 工具函式：Toast 提示、API Key 存取、統計計算
+        // =========================================================================
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastContainer');
+            if (!box) return;
+            const cls = {
+                success: 'bg-emerald-700 text-white border-emerald-600',
+                error: 'bg-rose-700 text-white border-rose-600',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                info: 'bg-[#4a3b32] text-[#fde6b0] border-[#6b5647]'
+            }[type] || 'bg-[#4a3b32] text-[#fde6b0] border-[#6b5647]';
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold transition-all duration-300 opacity-0 translate-y-2 ${cls}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        function getCityByName(name) {
+            return inquiryCities.find(c => c.name === name) || inquiryCities[0];
+        }
+
+        function formatCoord(lat, lng) {
+            const ns = lat >= 0 ? `${lat.toFixed(1)}°N` : `${Math.abs(lat).toFixed(1)}°S`;
+            const ew = lng >= 0 ? `${lng.toFixed(1)}°E` : `${Math.abs(lng).toFixed(1)}°W`;
+            return `${ns}, ${ew}`;
+        }
+
+        function calcStats(c) {
+            const meanT = c.temps.reduce((a, b) => a + b, 0) / 12;
+            const maxT = Math.max(...c.temps);
+            const minT = Math.min(...c.temps);
+            const rangeT = maxT - minT;
+            const totalR = c.rains.reduce((a, b) => a + b, 0);
+            const totalET = c.et.reduce((a, b) => a + b, 0);
+            const maxM = c.temps.indexOf(maxT) + 1;
+            const minM = c.temps.indexOf(minT) + 1;
+            return {
+                meanT: meanT.toFixed(1),
+                maxT: maxT.toFixed(1),
+                minT: minT.toFixed(1),
+                rangeT: rangeT.toFixed(1),
+                totalR: totalR < 20 ? totalR.toFixed(1) : Math.round(totalR).toString(),
+                totalET: Math.round(totalET).toString(),
+                maxM, minM
+            };
+        }
+
+        function renderQuickStats(containerId, c) {
+            const el = document.getElementById(containerId);
+            if (!el || !c) return;
+            const s = calcStats(c);
+            el.innerHTML = `
+                <div class="bg-rose-50/70 rounded-lg py-1 px-1">
+                    <span class="block text-[9px] text-stone-400 font-bold">年均溫</span>
+                    <span class="font-black text-rose-700">${s.meanT}°C</span>
+                </div>
+                <div class="bg-amber-50/80 rounded-lg py-1 px-1">
+                    <span class="block text-[9px] text-stone-400 font-bold">年溫差</span>
+                    <span class="font-black text-amber-800">${s.rangeT}°C</span>
+                </div>
+                <div class="bg-sky-50/80 rounded-lg py-1 px-1">
+                    <span class="block text-[9px] text-stone-400 font-bold">年降水</span>
+                    <span class="font-black text-sky-700">${s.totalR}mm</span>
+                </div>
+                <div class="bg-emerald-50/80 rounded-lg py-1 px-1">
+                    <span class="block text-[9px] text-stone-400 font-bold">蒸發散</span>
+                    <span class="font-black text-emerald-700">${s.totalET}mm</span>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 視圖切換、組別選擇與任務載入
+        // =========================================================================
+        function switchView(view) {
+            activeView = view;
+            ['workshop', 'bonus', 'overview'].forEach(v => {
+                const sec = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`nav-${v}`);
+                if (sec) sec.classList.toggle('active', v === view);
+                if (btn) {
+                    if (v === view) {
+                        btn.className = 'nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all bg-[#5c4738] text-[#fde6b0] shadow-sm flex items-center justify-center gap-1';
+                    } else if (v === 'bonus') {
+                        btn.className = 'nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-[#8c5a14] hover:bg-[#f4e6c8] flex items-center justify-center gap-1';
+                    } else {
+                        btn.className = 'nav-btn flex-1 sm:flex-none px-3 sm:px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all text-[#786557] hover:bg-[#f4e6c8]';
+                    }
+                }
+            });
+            if (view === 'bonus') renderBonusComparison();
+            if (view === 'overview') renderOverview();
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderGroupSelector() {
+            const bar = document.getElementById('groupSelectorBar');
+            if (!bar) return;
+            bar.innerHTML = groupTasks.map(g => {
+                const active = g.id === activeGroupId;
+                return `
+                    <button onclick="selectGroup(${g.id})"
+                        class="py-2 px-2 rounded-2xl text-xs sm:text-sm font-black transition-all border ${active
+                            ? 'bg-[#5c4738] text-[#fde6b0] border-[#5c4738] shadow-sm'
+                            : 'bg-[#fdfaf3] text-[#5c4738] border-[#e3d2b4] hover:bg-[#f6e8c8]'}">
+                        ${g.name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectGroup(id) {
+            activeGroupId = id;
+            renderGroupSelector();
+            loadTask(activeGroupId, activeStage);
+        }
+
+        function selectStage(stage) {
+            activeStage = stage;
+            const b1 = document.getElementById('stage-btn-1');
+            const b2 = document.getElementById('stage-btn-2');
+            const activeCls = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#5c4738] text-[#fde6b0] shadow-sm';
+            const inactiveCls = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-[#786557] hover:text-[#4a3b32]';
+            if (b1 && b2) {
+                b1.className = stage === 'stage1' ? activeCls : inactiveCls;
+                b2.className = stage === 'stage2' ? activeCls : inactiveCls;
+            }
+            loadTask(activeGroupId, activeStage);
+        }
+
+        function jumpToTask(groupId, stage) {
+            activeGroupId = groupId;
+            activeStage = stage;
+            renderGroupSelector();
+            selectStage(stage);
+            switchView('workshop');
+        }
+
+        function loadTask(groupId, stage) {
+            const grp = groupTasks.find(g => g.id === groupId);
+            if (!grp) return;
+            const task = grp[stage];
+
+            cityA = getCityByName(task.cityA);
+            cityB = getCityByName(task.cityB);
+
+            const tagA = cityA.isTextbook ? `${cityA.name}（${cityA.country} ★課本）` : `${cityA.name}（${cityA.country}）`;
+            const tagB = cityB.isTextbook ? `${cityB.name}（${cityB.country} ★課本）` : `${cityB.name}（${cityB.country}）`;
+
+            document.getElementById('taskBadge').innerText = `${grp.name}・${task.code}`;
+            document.getElementById('citiesPill').innerText = `${cityA.name} VS ${cityB.name}`;
+            document.getElementById('mainQuestionText').innerText = task.question;
+
+            document.getElementById('cityAName').innerText = tagA;
+            document.getElementById('cityBName').innerText = tagB;
+            document.getElementById('cityACoord').innerText = formatCoord(cityA.lat, cityA.lng);
+            document.getElementById('cityBCoord').innerText = formatCoord(cityB.lat, cityB.lng);
+
+            // 更新教師導學內容（預設受 teacherMode 保護隱藏）
+            document.getElementById('teacherGroupTheme').innerText = `${grp.name}探究主軸：${grp.theme}`;
+            document.getElementById('teacherPairSummary').innerText = `${grp.stage1.cityA}/${grp.stage1.cityB} → ${grp.stage2.cityA}/${grp.stage2.cityB}`;
+            document.getElementById('teacherDesignIntent').innerText = grp.designIntent;
+            document.getElementById('teacherGuidedConclusion').innerText = grp.guidedConclusion;
+            document.getElementById('teacherCoreCause').innerText = task.coreCause;
+            document.getElementById('teacherConcept').innerText = task.concept;
+            document.getElementById('teacherEssentialQ').innerText = task.essentialQ;
+
+            renderQuickStats('quickStatsA', cityA);
+            renderQuickStats('quickStatsB', cityB);
+            drawWorkshopCharts();
+            updateWorkshopMaps();
+            loadProgress();
+        }
+
+        // =========================================================================
+        // 高解析圖表繪製（氣候圖含綠線蒸發散量 + T/P 散佈圖）
+        // =========================================================================
+        function computeScales(tArr, rArr, etArr = []) {
+            const minValT = Math.min(...tArr);
+            const maxValT = Math.max(...tArr);
+            const spanT = Math.max(maxValT - minValT, 6);
+            const tSteps = [2, 5, 10, 15, 20];
+            let stepT = tSteps.find(s => 5 * s >= spanT * 1.3) || 20;
+            let minT = Math.floor((minValT - stepT * 0.4) / stepT) * stepT;
+            let maxT = minT + 5 * stepT;
+            if (maxT < maxValT + stepT * 0.3) {
+                const idx = Math.min(tSteps.indexOf(stepT) + 1, tSteps.length - 1);
+                stepT = tSteps[idx];
+                minT = Math.floor((minValT - stepT * 0.4) / stepT) * stepT;
+                maxT = minT + 5 * stepT;
+            }
+
+            const maxWater = Math.max(...rArr, ...(showET ? etArr : [0]), 10);
+            const rSteps = [5, 10, 20, 25, 40, 50, 75, 100, 150, 200];
+            const stepR = rSteps.find(s => 5 * s >= maxWater * 1.15) || Math.ceil((maxWater * 1.15) / 50) * 10;
+            const maxR = 5 * stepR;
+            return { minT, maxT, maxR };
+        }
+
+        function drawClimateCanvas(canvasId, city, sharedScale = null) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || !city) return;
+            const dpr = 2;
+            const W = 380, H = 250;
+            if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { L: 42, R: 42, T: 22, B: 28 };
+            const cW = W - pad.L - pad.R;
+            const cH = H - pad.T - pad.B;
+            const { minT, maxT, maxR } = sharedScale || computeScales(city.temps, city.rains, city.et);
+            const bw = (cW / 12) * 0.62;
+
+            // 格線與左右軸
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#78716c';
+            for (let i = 0; i <= 5; i++) {
+                const y = pad.T + cH - (i / 5) * cH;
+                ctx.strokeStyle = i === 0 ? '#a8a29e' : '#e7e5e4';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(pad.L, y); ctx.lineTo(pad.L + cW, y); ctx.stroke();
+
+                // 左軸氣溫
+                const tVal = minT + ((maxT - minT) / 5) * i;
+                ctx.textAlign = 'right';
+                ctx.fillText(`${Math.round(tVal)}°`, pad.L - 6, y + 3);
+
+                // 右軸 mm
+                const rVal = (maxR / 5) * i;
+                ctx.textAlign = 'left';
+                ctx.fillText(`${Math.round(rVal)}`, pad.L + cW + 5, y + 3);
+            }
+
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillStyle = '#a8a29e';
+            ctx.textAlign = 'left'; ctx.fillText('°C', 10, pad.T - 8);
+            ctx.textAlign = 'right'; ctx.fillText('mm', W - 8, pad.T - 8);
+
+            // 藍柱：月降水量
+            city.rains.forEach((r, i) => {
+                const h = Math.max((r / maxR) * cH, r > 0 ? 1.5 : 0);
+                const x = pad.L + i * (cW / 12) + (cW / 24) - bw / 2;
+                ctx.fillStyle = '#7dd3fc';
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.roundRect(x, pad.T + cH - h, bw, h, [3, 3, 0, 0]);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // 綠線：月實際蒸發散量
+            if (showET && city.et) {
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                city.et.forEach((ev, i) => {
+                    const x = pad.L + i * (cW / 12) + (cW / 24);
+                    const y = pad.T + cH - (Math.min(ev, maxR) / maxR) * cH;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+            }
+
+            // 紅線：月均溫
+            ctx.strokeStyle = '#e11d48';
+            ctx.lineWidth = 2.6;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            city.temps.forEach((t, i) => {
+                const x = pad.L + i * (cW / 12) + (cW / 24);
+                const y = pad.T + cH - ((t - minT) / (maxT - minT)) * cH;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            city.temps.forEach((t, i) => {
+                const x = pad.L + i * (cW / 12) + (cW / 24);
+                const y = pad.T + cH - ((t - minT) / (maxT - minT)) * cH;
+                ctx.fillStyle = '#e11d48';
+                ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(x, y, 1.2, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // 月份 X 軸
+            ctx.textAlign = 'center';
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#78716c';
+            for (let i = 0; i < 12; i++) {
+                ctx.fillText(String(i + 1), pad.L + i * (cW / 12) + (cW / 24), H - 8);
+            }
+        }
+
+        function drawScatterCanvas(canvasId, city, sharedScale = null) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || !city) return;
+            const dpr = 2;
+            const W = 380, H = 250;
+            if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+                canvas.width = W * dpr;
+                canvas.height = H * dpr;
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+
+            const pad = { L: 44, R: 20, T: 22, B: 32 };
+            const cW = W - pad.L - pad.R;
+            const cH = H - pad.T - pad.B;
+            const { minT, maxT, maxR } = sharedScale || computeScales(city.temps, city.rains, []);
+
+            for (let i = 0; i <= 5; i++) {
+                const y = pad.T + cH - (i / 5) * cH;
+                const x = pad.L + (i / 5) * cW;
+                ctx.strokeStyle = i === 0 ? '#a8a29e' : '#e7e5e4';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(pad.L, y); ctx.lineTo(pad.L + cW, y); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x, pad.T); ctx.lineTo(x, pad.T + cH); ctx.stroke();
+            }
+
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = '#78716c';
+            ctx.textAlign = 'center';
+            for (let i = 0; i <= 5; i++) {
+                const tVal = minT + (maxT - minT) * (i / 5);
+                ctx.fillText(`${Math.round(tVal)}°`, pad.L + (i / 5) * cW, pad.T + cH + 14);
+            }
+            ctx.textAlign = 'right';
+            for (let i = 0; i <= 5; i++) {
+                ctx.fillText(`${Math.round((maxR / 5) * i)}`, pad.L - 6, pad.T + cH - (i / 5) * cH + 3);
+            }
+
+            const pts = city.temps.map((t, i) => ({
+                x: pad.L + ((t - minT) / (maxT - minT)) * cW,
+                y: pad.T + cH - (Math.min(city.rains[i], maxR) / maxR) * cH,
+                m: i + 1
+            }));
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(212, 146, 42, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+
+            pts.forEach(p => {
+                ctx.fillStyle = '#d4922a';
+                ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke();
+                ctx.fillStyle = '#4a3b32';
+                ctx.font = 'bold 9px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(p.m), p.x, p.y - 7);
+            });
+        }
+
+        function drawWorkshopCharts() {
+            if (!cityA || !cityB) return;
+            let shared = null;
+            if (syncScale) {
+                shared = computeScales(
+                    [...cityA.temps, ...cityB.temps],
+                    [...cityA.rains, ...cityB.rains],
+                    [...cityA.et, ...cityB.et]
+                );
+            }
+            if (chartType === 'climate') {
+                drawClimateCanvas('canvasA', cityA, shared);
+                drawClimateCanvas('canvasB', cityB, shared);
+            } else {
+                drawScatterCanvas('canvasA', cityA, shared);
+                drawScatterCanvas('canvasB', cityB, shared);
+            }
+        }
+
+        function toggleChartType() {
+            chartType = chartType === 'climate' ? 'scatter' : 'climate';
+            const btn = document.getElementById('chartTypeBtn');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-amber-600"></i><span>${chartType === 'climate' ? '氣候圖' : 'T/P 散佈圖'}</span>`;
+            }
+            drawWorkshopCharts();
+            lucide.createIcons();
+        }
+
+        function toggleSyncScale() {
+            syncScale = !syncScale;
+            const btn = document.getElementById('syncScaleBtn');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="ruler" class="w-3.5 h-3.5"></i><span>統一尺規：${syncScale ? '開' : '關'}</span>`;
+                btn.className = syncScale
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition flex items-center gap-1'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 border border-stone-200 hover:bg-stone-200 transition flex items-center gap-1';
+            }
+            drawWorkshopCharts();
+            lucide.createIcons();
+        }
+
+        function toggleShowET() {
+            showET = !showET;
+            const btn = document.getElementById('showETBtn');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="waves" class="w-3.5 h-3.5"></i><span>蒸發散量：${showET ? '開' : '關'}</span>`;
+                btn.className = showET
+                    ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 transition flex items-center gap-1'
+                    : 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 border border-stone-200 hover:bg-stone-200 transition flex items-center gap-1';
+            }
+            drawWorkshopCharts();
+            if (activeView === 'bonus') renderBonusComparison();
+            lucide.createIcons();
+        }
+
+        function updateWorkshopMaps() {
+            if (!cityA || !cityB) return;
+            const fA = document.getElementById('mapFrameA');
+            const fB = document.getElementById('mapFrameB');
+            if (fA) fA.src = `https://www.google.com/maps?q=${cityA.lat},${cityA.lng}&t=${mapLayer}&z=${mapZoom}&output=embed`;
+            if (fB) fB.src = `https://www.google.com/maps?q=${cityB.lat},${cityB.lng}&t=${mapLayer}&z=${mapZoom}&output=embed`;
+        }
+
+        function toggleMapLayer() {
+            mapLayer = mapLayer === 'p' ? 'k' : 'p';
+            const btn = document.getElementById('mapLayerBtn');
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="mountain" class="w-3.5 h-3.5 text-emerald-700"></i><span>${mapLayer === 'p' ? '地形圖' : '衛星圖'}</span>`;
+            }
+            updateWorkshopMaps();
+            lucide.createIcons();
+        }
+
+        function setMapZoom(z) {
+            mapZoom = z;
+            [3, 6, 10].forEach(val => {
+                const btn = document.getElementById(`zoom-btn-${val}`);
+                if (!btn) return;
+                btn.className = val === z
+                    ? 'zoom-btn px-2 py-0.5 rounded-md font-bold bg-amber-600 text-white shadow-sm transition'
+                    : 'zoom-btn px-2 py-0.5 rounded-md font-bold text-stone-600 hover:bg-white transition';
+            });
+            updateWorkshopMaps();
+        }
+
+        // =========================================================================
+        // 學習鷹架、自動暫存與進度燈號
+        // =========================================================================
+        function renderKeywordChips() {
+            const box = document.getElementById('neutralKeywordChips');
+            if (!box) return;
+            box.innerHTML = neutralGeoKeywords.map(kw => `
+                <button type="button" onclick="appendToField('grp-core', '${kw}', '、')"
+                    class="px-2.5 py-1 rounded-full bg-white hover:bg-[#fbf0d7] border border-[#e3d2b4] text-[11px] font-bold text-[#5c4738] transition">
+                    + ${kw}
+                </button>
+            `).join('');
+        }
+
+        function appendToField(id, text, sep = '；') {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const cur = el.value.trim();
+            if (cur.includes(text)) return;
+            el.value = cur ? `${cur}${sep}${text}` : text;
+            saveProgress();
+        }
+
+        function appendNeedMapToQ6(text) {
+            appendToField('grp-q6', text, '、');
+        }
+
+        function insertFlowTemplate() {
+            const el = document.getElementById('grp-conclusion');
+            if (!el) return;
+            const tpl = `［${cityA?.name || '城市一'}與${cityB?.name || '城市二'}的地理條件］→［影響氣溫或水氣的過程］→［形成兩地氣候差異］`;
+            el.value = el.value.trim() ? `${el.value.trim()}\n${tpl}` : tpl;
+            saveProgress();
+        }
+
+        function getStorageKey() {
+            return `climate_journal_v2_g${activeGroupId}_${activeStage}`;
+        }
+
+        function getMemberKey() {
+            return `climate_journal_v2_members_g${activeGroupId}`;
+        }
+
+        function saveProgress() {
+            const fields = ['grp-diff', 'grp-reason', 'grp-core', 'grp-q6', 'grp-ai', 'grp-conclusion'];
+            const data = {};
+            fields.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) data[id] = el.value;
+            });
+            localStorage.setItem(getStorageKey(), JSON.stringify(data));
+            const mem = document.getElementById('grp-members');
+            if (mem) localStorage.setItem(getMemberKey(), mem.value);
+
+            const st = document.getElementById('saveStatusText');
+            if (st) {
+                st.classList.remove('hidden');
+                clearTimeout(window._saveTimer);
+                window._saveTimer = setTimeout(() => st.classList.add('hidden'), 1800);
+            }
+            updateStepDots();
+        }
+
+        function loadProgress() {
+            const saved = JSON.parse(localStorage.getItem(getStorageKey()) || '{}');
+            ['grp-diff', 'grp-reason', 'grp-core', 'grp-q6', 'grp-ai', 'grp-conclusion'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = saved[id] || '';
+            });
+            const mem = document.getElementById('grp-members');
+            if (mem) mem.value = localStorage.getItem(getMemberKey()) || '';
+            updateStepDots();
+        }
+
+        function updateStepDots() {
+            const s1 = (document.getElementById('grp-diff')?.value || '').trim().length > 0;
+            const s2 = ((document.getElementById('grp-reason')?.value || '').trim().length > 0) ||
+                       ((document.getElementById('grp-q6')?.value || '').trim().length > 0);
+            const s3 = (document.getElementById('grp-conclusion')?.value || '').trim().length > 0;
+            const setDot = (id, ok) => {
+                const d = document.getElementById(id);
+                if (d) d.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-stone-300'}`;
+            };
+            setDot('dot-step1', s1);
+            setDot('dot-step2', s2);
+            setDot('dot-step3', s3);
+        }
+
+        function openResetModal() {
+            document.getElementById('resetModal')?.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal')?.classList.add('hidden');
+        }
+
+        function confirmResetProgress() {
+            localStorage.removeItem(getStorageKey());
+            loadProgress();
+            closeResetModal();
+            showToast('已清空本階段草稿內容。', 'info');
+        }
+
+        // =========================================================================
+        // 教師導學模式（需輸入密碼 00000 解鎖；關閉免密碼）
+        // =========================================================================
+        function toggleTeacherMode() {
+            if (teacherMode) {
+                teacherMode = false;
+                applyTeacherModeUI();
+                showToast('已關閉教師導學模式，回到學生防劇透視角。', 'info');
+            } else {
+                const modal = document.getElementById('teacherPwdModal');
+                const input = document.getElementById('teacherPwdInput');
+                const err = document.getElementById('teacherPwdError');
+                if (input) input.value = '';
+                if (err) err.classList.add('hidden');
+                modal?.classList.remove('hidden');
+                setTimeout(() => input?.focus(), 100);
+                lucide.createIcons();
+            }
+        }
+
+        function closeTeacherPwdModal() {
+            document.getElementById('teacherPwdModal')?.classList.add('hidden');
+        }
+
+        function submitTeacherPassword() {
+            const val = (document.getElementById('teacherPwdInput')?.value || '').trim();
+            const err = document.getElementById('teacherPwdError');
+            if (val === TEACHER_PASSWORD) {
+                teacherMode = true;
+                closeTeacherPwdModal();
+                applyTeacherModeUI();
+                showToast('教師導學模式已解鎖開啟！', 'success');
+            } else {
+                err?.classList.remove('hidden');
+            }
+        }
+
+        function applyTeacherModeUI() {
+            const panel = document.getElementById('teacherGuidePanel');
+            const btn = document.getElementById('teacherModeBtn');
+            if (panel) panel.classList.toggle('hidden', !teacherMode);
+            if (btn) {
+                btn.innerHTML = teacherMode
+                    ? `<i data-lucide="unlock" class="w-3.5 h-3.5 text-amber-700"></i><span class="hidden sm:inline">導學：開</span>`
+                    : `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">教師導學</span>`;
+                btn.className = teacherMode
+                    ? 'shrink-0 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1.5'
+                    : 'shrink-0 px-2.5 sm:px-3 py-2 rounded-full text-xs font-bold border border-[#e3d2b4] bg-white text-[#786557] hover:bg-[#f6e8c8] hover:text-[#4a3b32] transition flex items-center gap-1.5';
+            }
+            renderOverview();
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // API 設定與 AI 輔助查證（完整讀取步驟 ①②③ 且保留學生原本文字不覆蓋）
+        // =========================================================================
+        function getApiKey() {
+            return (localStorage.getItem('climate_workshop_gemini_key') || '').trim();
+        }
+
+        function updateApiDot() {
+            const dot = document.getElementById('apiStatusDot');
+            if (!dot) return;
+            dot.className = getApiKey()
+                ? 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10b981]'
+                : 'w-2 h-2 rounded-full bg-stone-400';
+        }
+
+        function openSettingsModal() {
+            const inp = document.getElementById('geminiKeyInput');
+            if (inp) inp.value = getApiKey();
+            document.getElementById('settingsModal')?.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal')?.classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const val = (document.getElementById('geminiKeyInput')?.value || '').trim();
+            if (val) localStorage.setItem('climate_workshop_gemini_key', val);
+            else localStorage.removeItem('climate_workshop_gemini_key');
+            updateApiDot();
+            closeSettingsModal();
+            showToast(val ? 'API 金鑰已儲存至本機瀏覽器！' : '已清除金鑰設定。', 'success');
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('climate_workshop_gemini_key');
+            const inp = document.getElementById('geminiKeyInput');
+            if (inp) inp.value = '';
+            updateApiDot();
+            showToast('已清除本機 API 金鑰。', 'info');
+        }
+
+        async function verifyWithAI() {
+            if (!cityA || !cityB) return;
+            const diffText = (document.getElementById('grp-diff')?.value || '').trim();
+            const reasonText = (document.getElementById('grp-reason')?.value || '').trim();
+            const coreText = (document.getElementById('grp-core')?.value || '').trim();
+            const q6Text = (document.getElementById('grp-q6')?.value || '').trim();
+            const aiBox = document.getElementById('grp-ai');
+            const existingNote = (aiBox?.value || '').trim();
+            const mainQ = document.getElementById('mainQuestionText')?.innerText || '';
+
+            const btn = document.getElementById('aiVerifyBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<div class="animate-spin h-3.5 w-3.5 border-2 border-[#f7cb6a] border-t-transparent rounded-full"></div><span>AI 查證中...</span>';
+
+            const key = getApiKey();
+            const appendFeedback = (header, body) => {
+                const block = `——— ${header} ———\n${body.trim()}`;
+                aiBox.value = existingNote ? `${existingNote}\n\n${block}` : block;
+                saveProgress();
+            };
+
+            try {
+                const prompt = `你是一位臺灣高中地理探究導師（請使用臺灣繁體中文慣用語）。
+                學生小組正在比較「${cityA.name}（${cityA.country}）」與「${cityB.name}（${cityB.country}）」，探究問題：「${mainQ}」。
+                以下是學生實際填寫的探究紀錄：
+                - 步驟① 氣候圖差異觀察：${diffText || '（未填寫）'}
+                - 步驟② 地形圖線索與成因推論：${reasonText || '（未填寫）'}
+                - 步驟② 歸納核心關鍵詞：${coreText || '（未填寫）'}
+                - 步驟② 地形圖資料限制反思：${q6Text || '（未填寫）'}
+                - 步驟③ 學生補充筆記／提問：${existingNote || '（無）'}
+
+                請提供 140～200 字的具體查證回饋：
+                1. 直接回應並肯定學生已寫出的合理觀察與推論。
+                2. 補充地形圖看不見的關鍵動態因素（如洋流、氣壓帶季移、盛行風向、季風或氣團來源）。
+                3. 給出一句協助他們整理因果流程的提示。`;
+
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                const reply = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!reply) throw new Error('無回應內容');
+
+                appendFeedback('AI 查證回饋', reply);
+                showToast('AI 查證完成！已保留你原本的文字並在下方附上回饋。', 'success');
+            } catch (err) {
+                console.error(err);
+                const offlineRef = `・${cityA.name}（${cityA.country}）：${cityA.summary}\n・${cityB.name}（${cityB.country}）：${cityB.summary}\n（提示：若在外部網頁無法連線 AI，可點右上角「在自己的 Gemini 中開啟」免金鑰使用完整 AI 查證）`;
+                appendFeedback('離線基礎地理資料參考', offlineRef);
+                showToast('目前為離線模式，已保留原文並附上兩地基礎資料供核對！', 'info');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#f7cb6a]"></i><span>AI 查證我們的推論</span>';
+                lucide.createIcons();
+            }
+        }
+
+        // =========================================================================
+        // Padlet 貼文組裝、預覽與複製（使用 execCommand 相容 iFrame）
+        // =========================================================================
+        function buildPadletText() {
+            if (!cityA || !cityB) return '';
+            const v = id => (document.getElementById(id)?.value || '').trim() || '（待補充）';
+            const sA = calcStats(cityA);
+            const sB = calcStats(cityB);
+            const badge = document.getElementById('taskBadge')?.innerText || '';
+            const mainQ = document.getElementById('mainQuestionText')?.innerText || '';
+            const keywords = v('grp-core').split(/[、,，\s]+/).filter(Boolean).map(k => `#${k.replace(/^#/, '')}`).join(' ');
+
+            return [
+                `【${badge}】${cityA.name}（${cityA.country}）VS ${cityB.name}（${cityB.country}）`,
+                `👥 組員：${v('grp-members')}`,
+                `📌 探究問題：${mainQ}`,
+                ``,
+                `① 氣候現象（數據觀察）`,
+                `・${cityA.name}：年均溫 ${sA.meanT}°C｜年溫差 ${sA.rangeT}°C｜年降水 ${sA.totalR}mm｜年蒸發散 ${sA.totalET}mm`,
+                `・${cityB.name}：年均溫 ${sB.meanT}°C｜年溫差 ${sB.rangeT}°C｜年降水 ${sB.totalR}mm｜年蒸發散 ${sB.totalET}mm`,
+                `・關鍵差異：${v('grp-diff')}`,
+                ``,
+                `② 空間觀察（地形圖線索）`,
+                `・${v('grp-reason')}`,
+                ``,
+                `③ 成因推論與資料限制反思`,
+                `・僅憑地形圖夠嗎？${v('grp-q6')}`,
+                ``,
+                `④ 核心成因（關鍵詞）`,
+                `・${keywords || '（待補充）'}`,
+                ``,
+                `⑤ 驗證與修正（因果結論）`,
+                `・${v('grp-conclusion')}`,
+                ``,
+                `📎（請記得附上：雙城氣候圖 PNG ＋ 標註地形圖截圖）`
+            ].join('\n');
+        }
+
+        function copyTextSafe(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取複製。', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function openPadletPreviewModal() {
+            const pre = document.getElementById('padletPreviewContent');
+            if (pre) pre.textContent = buildPadletText();
+            document.getElementById('padletPreviewModal')?.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePadletPreviewModal() {
+            document.getElementById('padletPreviewModal')?.classList.add('hidden');
+        }
+
+        function copyPadletPost() {
+            copyTextSafe(buildPadletText(), '已複製符合五項規範的 Padlet 貼文！');
+        }
+
+        // =========================================================================
+        // 雙城氣候圖 PNG 下載
+        // =========================================================================
+        function downloadDualChartPNG() {
+            if (!cityA || !cityB) return;
+            const cA = document.getElementById('canvasA');
+            const cB = document.getElementById('canvasB');
+            if (!cA || !cB) return;
+
+            const W = 1200, H = 690;
+            const out = document.createElement('canvas');
+            out.width = W; out.height = H;
+            const ctx = out.getContext('2d');
+
+            ctx.fillStyle = '#fbf7ee';
+            ctx.fillRect(0, 0, W, H);
+
+            // 標題區
+            ctx.fillStyle = '#4a3b32';
+            ctx.font = 'bold 28px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            const badge = document.getElementById('taskBadge')?.innerText || '';
+            ctx.fillText(`【${badge}】${cityA.name}（${cityA.country}） VS ${cityB.name}（${cityB.country}）`, W / 2, 52);
+
+            ctx.fillStyle = '#786557';
+            ctx.font = '16px "Noto Sans TC", sans-serif';
+            ctx.fillText('紅線：月均溫 (°C)　｜　藍柱：月降水量 (mm)　｜　綠線：月實際蒸發散量 (mm)', W / 2, 86);
+
+            // 兩張白底卡片
+            const drawCard = (x, city, srcCanvas, accent) => {
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#eadcc2';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(x, 110, 540, 505, 22);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = accent;
+                ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`${city.name}（${city.country}）`, x + 26, 150);
+
+                ctx.fillStyle = '#78716c';
+                ctx.font = '14px monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText(formatCoord(city.lat, city.lng), x + 514, 150);
+
+                ctx.drawImage(srcCanvas, x + 20, 170, 500, 329);
+
+                const s = calcStats(city);
+                ctx.fillStyle = '#4a3b32';
+                ctx.font = 'bold 15px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`年均溫 ${s.meanT}°C　｜　年溫差 ${s.rangeT}°C　｜　年降水 ${s.totalR}mm　｜　蒸發散 ${s.totalET}mm`, x + 270, 560);
+            };
+
+            drawCard(45, cityA, cA, '#b45309');
+            drawCard(615, cityB, cB, '#4a3b32');
+
+            ctx.fillStyle = '#78716c';
+            ctx.textAlign = 'center';
+            ctx.font = '16px "Noto Sans TC", sans-serif';
+            ctx.fillText(`世界氣候比一比｜花蓮女中 地理代理 YBC 製作（${VERSION_LABEL}）`, W / 2, 662);
+
+            const link = document.createElement('a');
+            link.download = `${badge}_${cityA.name}_${cityB.name}_氣候對比圖.png`;
+            link.href = out.toDataURL('image/png');
+            link.click();
+            showToast('已下載高解析雙城氣候對比圖 (PNG)！', 'success');
+        }
+
+        // =========================================================================
+        // A4 智慧區塊分頁 PDF 引擎（逐塊量測高度，絕不腰斬文字）
+        // =========================================================================
+        function escHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+        }
+
+        async function exportBlocksToA4PDF(blockHtmlArray, filename) {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const marginX = 12;
+            const marginY = 12;
+            const contentW = pageW - marginX * 2;
+            const usableH = pageH - marginY * 2;
+
+            // 建立螢幕外高解析排版容器
+            const stage = document.createElement('div');
+            stage.style.cssText = 'position:fixed; left:-99999px; top:0; width:760px; background:#ffffff; color:#292524; font-family:"Noto Sans TC",sans-serif; box-sizing:border-box;';
+            document.body.appendChild(stage);
+
+            let curY = marginY;
+            try {
+                for (let i = 0; i < blockHtmlArray.length; i++) {
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = 'width:760px; padding:4px 2px; background:#ffffff; box-sizing:border-box; word-break:break-word; overflow-wrap:anywhere;';
+                    wrap.innerHTML = blockHtmlArray[i];
+                    stage.innerHTML = '';
+                    stage.appendChild(wrap);
+
+                    const canvas = await html2canvas(wrap, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+                    const imgH = (canvas.height * contentW) / canvas.width;
+
+                    if (curY > marginY && curY + imgH > pageH - marginY) {
+                        pdf.addPage();
+                        curY = marginY;
+                    }
+
+                    const imgData = canvas.toDataURL('image/png');
+                    if (imgH <= usableH) {
+                        pdf.addImage(imgData, 'PNG', marginX, curY, contentW, imgH);
+                        curY += imgH + 2.5;
+                    } else {
+                        // 若單一極長區塊超過一整頁，才進行比例縮放塞入該頁避免切字
+                        const ratio = usableH / imgH;
+                        const fitW = contentW * ratio;
+                        pdf.addImage(imgData, 'PNG', marginX + (contentW - fitW) / 2, curY, fitW, usableH);
+                        curY = pageH - marginY + 1;
+                    }
+                }
+                pdf.save(filename);
+                showToast('已成功下載完整排版報告 PDF！', 'success');
+            } finally {
+                document.body.removeChild(stage);
+            }
+        }
+
+        async function downloadWorksheetPDF() {
+            if (!cityA || !cityB) return;
+            showToast('正在智慧排版生成 A4 報告 PDF，請稍候...', 'info');
+            try {
+                const v = id => (document.getElementById(id)?.value || '').trim() || '（尚未填寫）';
+                const badge = document.getElementById('taskBadge')?.innerText || '';
+                const mainQ = document.getElementById('mainQuestionText')?.innerText || '';
+                const sA = calcStats(cityA);
+                const sB = calcStats(cityB);
+                const imgA = document.getElementById('canvasA').toDataURL('image/png');
+                const imgB = document.getElementById('canvasB').toDataURL('image/png');
+                const todayStr = new Date().toLocaleDateString('zh-TW');
+
+                const card = (title, bodyHtml, bg = '#fafaf9', border = '#e7e5e4', titleColor = '#92400e') => `
+                    <div style="background:${bg}; border:1.5px solid ${border}; border-radius:14px; padding:12px 16px; line-height:1.7;">
+                        <div style="font-size:12px; font-weight:900; color:${titleColor}; margin-bottom:4px;">${title}</div>
+                        <div style="font-size:13px; color:#292524;">${bodyHtml}</div>
+                    </div>`;
+
+                const blocks = [
+                    // 區塊 1：頁首與組員姓名
+                    `<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #4a3b32; padding-bottom:10px; gap:12px;">
+                        <div>
+                            <div style="font-size:12px; font-weight:900; color:#b45309; margin-bottom:2px;">${escHtml(badge)}・小組氣候探究報告</div>
+                            <div style="font-size:22px; font-weight:900; color:#292524;">${escHtml(cityA.name)}（${escHtml(cityA.country)}） VS ${escHtml(cityB.name)}（${escHtml(cityB.country)}）</div>
+                            <div style="font-size:13px; font-weight:700; color:#57534e; margin-top:4px;">組員姓名：${escHtml(v('grp-members'))}</div>
+                        </div>
+                        <div style="text-align:right; font-size:11px; color:#78716c; flex-shrink:0; line-height:1.6;">
+                            <div style="font-weight:900; color:#b45309; font-size:12px;">世界氣候比一比・氣候探究筆記</div>
+                            <div>${todayStr}</div>
+                        </div>
+                    </div>`,
+
+                    // 區塊 2：探究問題
+                    card('📌 本組探究問題', `<strong>${escHtml(mainQ)}</strong>`, '#fffbeb', '#fcd34d', '#b45309'),
+
+                    // 區塊 3：雙城氣候對比圖與數據
+                    `<div style="border:1.5px solid #e7e5e4; border-radius:14px; padding:12px; background:#ffffff;">
+                        <div style="text-align:center; font-size:11px; color:#78716c; font-weight:700; margin-bottom:8px;">
+                            紅線：月均溫 (°C)　｜　藍柱：月降水量 (mm)　｜　綠線：月實際蒸發散量 (mm)
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div style="border:1px solid #f5f5f4; border-radius:10px; padding:8px; background:#fafaf9;">
+                                <div style="font-size:13px; font-weight:900; color:#b45309; margin-bottom:4px;">${escHtml(cityA.name)}（${formatCoord(cityA.lat, cityA.lng)}）</div>
+                                <img src="${imgA}" style="width:100%; height:auto; display:block;" />
+                                <div style="font-size:11px; color:#44403c; text-align:center; margin-top:4px; font-weight:700;">
+                                    均溫 ${sA.meanT}°C｜溫差 ${sA.rangeT}°C｜降水 ${sA.totalR}mm｜蒸發 ${sA.totalET}mm
+                                </div>
+                            </div>
+                            <div style="border:1px solid #f5f5f4; border-radius:10px; padding:8px; background:#fafaf9;">
+                                <div style="font-size:13px; font-weight:900; color:#4a3b32; margin-bottom:4px;">${escHtml(cityB.name)}（${formatCoord(cityB.lat, cityB.lng)}）</div>
+                                <img src="${imgB}" style="width:100%; height:auto; display:block;" />
+                                <div style="font-size:11px; color:#44403c; text-align:center; margin-top:4px; font-weight:700;">
+                                    均溫 ${sB.meanT}°C｜溫差 ${sB.rangeT}°C｜降水 ${sB.totalR}mm｜蒸發 ${sB.totalET}mm
+                                </div>
+                            </div>
+                        </div>
+                    </div>`,
+
+                    // 區塊 4～8：各步驟作答卡片
+                    card('① 氣候現象｜從氣候圖看到最明顯的差異', escHtml(v('grp-diff'))),
+                    card('② 空間線索｜從地形圖找到的線索與成因推論', escHtml(v('grp-reason'))),
+                    card('③ 核心成因關鍵詞', `<strong>${escHtml(v('grp-core'))}</strong>`, '#fffbeb', '#fde68a', '#92400e'),
+                    card('④ 關鍵反思｜僅憑地形圖夠嗎？還需要哪些補充地圖或資料？', escHtml(v('grp-q6')), '#fef3c7', '#f59e0b', '#92400e'),
+                    card('⑤ 查證與修正｜AI 查證紀錄與最終因果結論',
+                        `<div style="margin-bottom:8px;"><strong>【最終因果結論】</strong><br>${escHtml(v('grp-conclusion'))}</div>` +
+                        `<div style="border-top:1px dashed #d6d3d1; padding-top:8px; font-size:12px; color:#57534e;"><strong>【查證筆記】</strong><br>${escHtml(v('grp-ai'))}</div>`,
+                        '#f0fdf4', '#bbf7d0', '#166534'
+                    ),
+
+                    // 區塊 9：頁尾署名
+                    `<div style="border-top:1px solid #e7e5e4; padding-top:10px; margin-top:4px; text-align:center; font-size:11px; color:#78716c; font-weight:700; line-height:1.5;">
+                        世界氣候比一比｜花蓮女中 地理代理 YBC 製作（${VERSION_LABEL}）
+                    </div>`
+                ];
+
+                await exportBlocksToA4PDF(blocks, `${badge}_${cityA.name}_${cityB.name}_探究報告.pdf`);
+            } catch (e) {
+                console.error(e);
+                showToast('PDF 匯出發生錯誤，請稍後再試。', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 視圖二：⭐ 加分比較模式（35 城自由配對 + 課本經典推薦）
+        // =========================================================================
+        function initBonusSelectors() {
+            const selA = document.getElementById('bonusCityASelect');
+            const selB = document.getElementById('bonusCityBSelect');
+            if (!selA || !selB) return;
+            const opts = inquiryCities.map(c =>
+                `<option value="${c.name}">${c.isTextbook ? '★課本｜' : ''}${c.name}（${c.country}）</option>`
+            ).join('');
+            selA.innerHTML = opts;
+            selB.innerHTML = opts;
+            selA.value = '新加坡';
+            selB.value = '古雅巴';
+        }
+
+        function setBonusPair(nameA, nameB) {
+            const selA = document.getElementById('bonusCityASelect');
+            const selB = document.getElementById('bonusCityBSelect');
+            if (selA) selA.value = nameA;
+            if (selB) selB.value = nameB;
+            renderBonusComparison();
+        }
+
+        function renderBonusComparison() {
+            const nameA = document.getElementById('bonusCityASelect')?.value || '新加坡';
+            const nameB = document.getElementById('bonusCityBSelect')?.value || '古雅巴';
+            const bA = getCityByName(nameA);
+            const bB = getCityByName(nameB);
+            if (!bA || !bB) return;
+
+            document.getElementById('bonusCityAName').innerText = `${bA.name}（${bA.country}${bA.isTextbook ? ' ★課本' : ''}）`;
+            document.getElementById('bonusCityBName').innerText = `${bB.name}（${bB.country}${bB.isTextbook ? ' ★課本' : ''}）`;
+            document.getElementById('bonusCityACoord').innerText = formatCoord(bA.lat, bA.lng);
+            document.getElementById('bonusCityBCoord').innerText = formatCoord(bB.lat, bB.lng);
+
+            const shared = computeScales([...bA.temps, ...bB.temps], [...bA.rains, ...bB.rains], [...bA.et, ...bB.et]);
+            drawClimateCanvas('bonusCanvasA', bA, shared);
+            drawClimateCanvas('bonusCanvasB', bB, shared);
+            renderQuickStats('bonusStatsA', bA);
+            renderQuickStats('bonusStatsB', bB);
+
+            const mA = document.getElementById('bonusMapA');
+            const mB = document.getElementById('bonusMapB');
+            if (mA) mA.src = `https://www.google.com/maps?q=${bA.lat},${bA.lng}&t=p&z=5&output=embed`;
+            if (mB) mB.src = `https://www.google.com/maps?q=${bB.lat},${bB.lng}&t=p&z=5&output=embed`;
+        }
+
+        function copyBonusPadlet() {
+            const bA = getCityByName(document.getElementById('bonusCityASelect')?.value);
+            const bB = getCityByName(document.getElementById('bonusCityBSelect')?.value);
+            const sA = calcStats(bA);
+            const sB = calcStats(bB);
+            const name = (document.getElementById('bonus-name')?.value || '').trim() || '（待填姓名）';
+            const q = (document.getElementById('bonus-question')?.value || '').trim() || '（待填問題）';
+            const f = (document.getElementById('bonus-finding')?.value || '').trim() || '（待填觀察與推論）';
+
+            const txt = [
+                `⭐【加分比較挑戰】${bA.name}（${bA.country}）VS ${bB.name}（${bB.country}）`,
+                `👤 探索者：${name}`,
+                `📌 自訂比較問題：${q}`,
+                `📊 數據對照：`,
+                `・${bA.name}：均溫 ${sA.meanT}°C｜溫差 ${sA.rangeT}°C｜降水 ${sA.totalR}mm｜蒸發散 ${sA.totalET}mm`,
+                `・${bB.name}：均溫 ${sB.meanT}°C｜溫差 ${sB.rangeT}°C｜降水 ${sB.totalR}mm｜蒸發散 ${sB.totalET}mm`,
+                `💡 觀察與成因推論：${f}`
+            ].join('\n');
+            copyTextSafe(txt, '已複製加分挑戰 Padlet 貼文！');
+        }
+
+        async function downloadBonusPDF() {
+            const bA = getCityByName(document.getElementById('bonusCityASelect')?.value);
+            const bB = getCityByName(document.getElementById('bonusCityBSelect')?.value);
+            if (!bA || !bB) return;
+            showToast('正在生成加分挑戰報告 PDF，請稍候...', 'info');
+            try {
+                const sA = calcStats(bA);
+                const sB = calcStats(bB);
+                const name = (document.getElementById('bonus-name')?.value || '').trim() || '（尚未填寫）';
+                const q = (document.getElementById('bonus-question')?.value || '').trim() || '（尚未填寫）';
+                const f = (document.getElementById('bonus-finding')?.value || '').trim() || '（尚未填寫）';
+                const imgA = document.getElementById('bonusCanvasA').toDataURL('image/png');
+                const imgB = document.getElementById('bonusCanvasB').toDataURL('image/png');
+                const todayStr = new Date().toLocaleDateString('zh-TW');
+
+                const blocks = [
+                    `<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #d4922a; padding-bottom:10px; gap:12px;">
+                        <div>
+                            <div style="font-size:12px; font-weight:900; color:#b45309; margin-bottom:2px;">⭐ 自由探索・加分挑戰報告</div>
+                            <div style="font-size:22px; font-weight:900; color:#292524;">${escHtml(bA.name)}（${escHtml(bA.country)}） VS ${escHtml(bB.name)}（${escHtml(bB.country)}）</div>
+                            <div style="font-size:13px; font-weight:700; color:#57534e; margin-top:4px;">探索者：${escHtml(name)}</div>
+                        </div>
+                        <div style="text-align:right; font-size:11px; color:#78716c; flex-shrink:0; line-height:1.6;">
+                            <div style="font-weight:900; color:#b45309; font-size:12px;">世界氣候比一比・氣候探究筆記</div>
+                            <div>${todayStr}</div>
+                        </div>
+                    </div>`,
+                    `<div style="background:#fffbeb; border:1.5px solid #fcd34d; border-radius:14px; padding:12px 16px; line-height:1.7;">
+                        <div style="font-size:12px; font-weight:900; color:#b45309; margin-bottom:4px;">📌 我設計的比較問題</div>
+                        <div style="font-size:14px; font-weight:700; color:#292524;">${escHtml(q)}</div>
+                    </div>`,
+                    `<div style="border:1.5px solid #e7e5e4; border-radius:14px; padding:12px; background:#ffffff;">
+                        <div style="text-align:center; font-size:11px; color:#78716c; font-weight:700; margin-bottom:8px;">
+                            紅線：月均溫 (°C)　｜　藍柱：月降水量 (mm)　｜　綠線：月實際蒸發散量 (mm)
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div style="border:1px solid #f5f5f4; border-radius:10px; padding:8px; background:#fafaf9;">
+                                <div style="font-size:13px; font-weight:900; color:#b45309; margin-bottom:4px;">${escHtml(bA.name)}（${formatCoord(bA.lat, bA.lng)}）</div>
+                                <img src="${imgA}" style="width:100%; height:auto; display:block;" />
+                                <div style="font-size:11px; color:#44403c; text-align:center; margin-top:4px; font-weight:700;">
+                                    均溫 ${sA.meanT}°C｜溫差 ${sA.rangeT}°C｜降水 ${sA.totalR}mm｜蒸發 ${sA.totalET}mm
+                                </div>
+                            </div>
+                            <div style="border:1px solid #f5f5f4; border-radius:10px; padding:8px; background:#fafaf9;">
+                                <div style="font-size:13px; font-weight:900; color:#4a3b32; margin-bottom:4px;">${escHtml(bB.name)}（${formatCoord(bB.lat, bB.lng)}）</div>
+                                <img src="${imgB}" style="width:100%; height:auto; display:block;" />
+                                <div style="font-size:11px; color:#44403c; text-align:center; margin-top:4px; font-weight:700;">
+                                    均溫 ${sB.meanT}°C｜溫差 ${sB.rangeT}°C｜降水 ${sB.totalR}mm｜蒸發 ${sB.totalET}mm
+                                </div>
+                            </div>
+                        </div>
+                    </div>`,
+                    `<div style="background:#fafaf9; border:1.5px solid #e7e5e4; border-radius:14px; padding:14px 16px; line-height:1.75;">
+                        <div style="font-size:12px; font-weight:900; color:#92400e; margin-bottom:6px;">💡 我的觀察發現與成因推論</div>
+                        <div style="font-size:13px; color:#292524;">${escHtml(f)}</div>
+                    </div>`,
+                    `<div style="border-top:1px solid #e7e5e4; padding-top:10px; margin-top:4px; text-align:center; font-size:11px; color:#78716c; font-weight:700; line-height:1.5;">
+                        世界氣候比一比｜花蓮女中 地理代理 YBC 製作（${VERSION_LABEL}）
+                    </div>`
+                ];
+
+                await exportBlocksToA4PDF(blocks, `加分挑戰_${bA.name}_${bB.name}.pdf`);
+            } catch (e) {
+                console.error(e);
+                showToast('加分報告 PDF 匯出失敗，請稍後再試。', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 視圖三：六組分組與 12 任務總覽（含教師統整看板）
+        // =========================================================================
+        function renderOverview() {
+            const synthBox = document.getElementById('overviewTeacherSynthesis');
+            const synthGrid = document.getElementById('overviewSynthesisGrid');
+            const badge = document.getElementById('overviewTeacherBadge');
+            const groupsGrid = document.getElementById('overviewGroupsGrid');
+            const tbody = document.getElementById('overviewTasksBody');
+
+            if (synthBox) synthBox.classList.toggle('hidden', !teacherMode);
+            if (badge) {
+                badge.innerText = teacherMode ? '教師導學模式已開啟（顯示核心成因與概念）' : '學生版（核心成因已隱藏）';
+                badge.className = teacherMode ? 'text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full' : 'text-xs font-bold text-stone-400';
+            }
+
+            document.querySelectorAll('.teacher-col').forEach(el => el.classList.toggle('hidden', !teacherMode));
+
+            if (synthGrid && teacherMode) {
+                synthGrid.innerHTML = groupTasks.map(g => `
+                    <div class="bg-stone-800/90 border border-stone-700 rounded-2xl p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-black text-amber-400">${g.name}｜${g.theme}</span>
+                            <span class="text-[10px] text-stone-400">${g.stage1.cityA}/${g.stage1.cityB} → ${g.stage2.cityA}/${g.stage2.cityB}</span>
+                        </div>
+                        <p class="text-stone-300 leading-relaxed"><strong class="text-amber-200">設計用意：</strong>${g.designIntent}</p>
+                        <p class="text-emerald-300 leading-relaxed font-bold">➤ 結論：${g.guidedConclusion}</p>
+                    </div>
+                `).join('');
+            }
+
+            if (groupsGrid) {
+                groupsGrid.innerHTML = groupTasks.map(g => `
+                    <div class="bg-[#fdfaf3] border border-[#eadcc2] rounded-2xl p-4 space-y-3 hover:border-amber-400 transition">
+                        <div class="flex items-center justify-between">
+                            <span class="bg-[#5c4738] text-[#fde6b0] text-xs font-black px-3 py-1 rounded-full">${g.name}</span>
+                            ${teacherMode ? `<span class="text-[11px] font-bold text-amber-800">${g.theme}</span>` : ''}
+                        </div>
+                        <div class="space-y-2 text-xs">
+                            <button onclick="jumpToTask(${g.id}, 'stage1')" class="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/60 transition">
+                                <span class="text-[10px] font-black text-amber-700 block">${g.stage1.code}｜${g.stage1.cityA} VS ${g.stage1.cityB}</span>
+                                <span class="text-stone-700 font-bold line-clamp-2">${g.stage1.question}</span>
+                            </button>
+                            <button onclick="jumpToTask(${g.id}, 'stage2')" class="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-amber-400 hover:bg-amber-50/60 transition">
+                                <span class="text-[10px] font-black text-[#5c4738] block">${g.stage2.code}｜${g.stage2.cityA} VS ${g.stage2.cityB}</span>
+                                <span class="text-stone-700 font-bold line-clamp-2">${g.stage2.question}</span>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (tbody) {
+                const rows = [];
+                groupTasks.forEach(g => {
+                    ['stage1', 'stage2'].forEach(st => {
+                        const t = g[st];
+                        rows.push(`
+                            <tr class="hover:bg-amber-50/40">
+                                <td class="border border-stone-200 p-2.5 font-black text-stone-700">${g.name}<br><span class="text-[11px] text-amber-700">${t.code}</span></td>
+                                <td class="border border-stone-200 p-2.5 font-bold text-stone-900">${t.cityA} VS ${t.cityB}</td>
+                                <td class="border border-stone-200 p-2.5 text-stone-700">${t.question}</td>
+                                <td class="teacher-col ${teacherMode ? '' : 'hidden'} border border-stone-200 p-2.5 bg-amber-50/40 font-bold text-amber-950">${t.coreCause}</td>
+                                <td class="teacher-col ${teacherMode ? '' : 'hidden'} border border-stone-200 p-2.5 bg-amber-50/40 text-stone-700"><strong class="text-amber-800">${t.concept}</strong><br>${t.essentialQ}</td>
+                                <td class="border border-stone-200 p-2.5 text-center">
+                                    <button onclick="jumpToTask(${g.id}, '${st}')" class="px-3 py-1.5 rounded-xl bg-[#5c4738] hover:bg-amber-600 text-white text-xs font-bold transition">進入</button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                });
+                tbody.innerHTML = rows.join('');
+            }
+        }
+
+        // =========================================================================
+        // 啟動初始化
+        // =========================================================================
+        function init() {
+            // 同步所有分享連結按鈕
+            document.querySelectorAll('[data-gemini-share-link]').forEach(a => {
+                a.href = GEMINI_SHARE_URL;
+            });
+
+            // 渲染教師六層追問
+            const sixBox = document.getElementById('teacherSixLayersBox');
+            if (sixBox) {
+                sixBox.innerHTML = teacherSixLayers.map(item => `
+                    <div class="bg-[#5c4738] p-2.5 rounded-xl border border-[#745c4b]">
+                        <span class="text-[#f5ca6d] font-bold block text-[11px]">${item.layer}</span>
+                        <span class="text-[#faf4e8]">${item.q}</span>
+                    </div>
+                `).join('');
+            }
+
+            renderKeywordChips();
+            renderGroupSelector();
+            initBonusSelectors();
+            updateApiDot();
+            loadTask(1, 'stage1');
+            renderOverview();
+            lucide.createIcons();
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
