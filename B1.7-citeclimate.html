@@ -33,6 +33,16 @@
         .custom-scroll::-webkit-scrollbar-track { background: #f5f5f4; border-radius: 9999px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #d6d3d1; border-radius: 9999px; }
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: #d97706; }
+        /* 瀏覽器直接列印 / 另存 PDF（保留即時 Google 地圖原圖） */
+        @media print {
+            nav, footer, #toastContainer, #settingsModal, #explore, #quiz, .no-print { display: none !important; }
+            #portfolio { display: block !important; }
+            main { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+            #portfolioReport { box-shadow: none !important; border: none !important; max-width: none !important; padding: 12px !important; }
+            body { background: #ffffff !important; }
+            .assignment-textarea { display: none !important; }
+            .assignment-print-answer { display: block !important; }
+        }
     </style>
 </head>
 <body class="text-stone-800 bg-[#fdfbf7] selection:bg-amber-100 selection:text-amber-900 min-h-screen flex flex-col">
@@ -56,7 +66,7 @@
                     <span class="hidden sm:inline">API 設定</span>
                     <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-stone-500"></span>
                 </button>
-                <a href="https://share.gemini.google/jtbgHbqf7w4W" target="_blank" rel="noopener noreferrer" class="shrink-0 bg-amber-600 hover:bg-amber-500 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md shadow-amber-900/30 flex items-center gap-1.5" title="在自己的 Gemini 中開啟">
+                <a href="https://share.gemini.google/9Zdy2bOjVuYf" target="_blank" rel="noopener noreferrer" class="gemini-share-link shrink-0 bg-amber-600 hover:bg-amber-500 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md shadow-amber-900/30 flex items-center gap-1.5" title="在自己的 Gemini 中開啟">
                     <i data-lucide="external-link" class="w-4 h-4"></i>
                     <span class="hidden md:inline">在自己的 Gemini 中開啟</span>
                 </a>
@@ -132,7 +142,7 @@
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto shrink-0">
-                    <a href="https://share.gemini.google/jtbgHbqf7w4W" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 sm:py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                    <a href="https://share.gemini.google/jtbgHbqf7w4W" target="_blank" rel="noopener noreferrer" class="gemini-share-link w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2.5 sm:py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
                         <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                         <span>在自己的 Gemini 中開啟</span>
                     </a>
@@ -296,26 +306,37 @@
 
         <!-- 成果報告 -->
         <section id="portfolio" class="tab-content">
-            <!-- 學生作業資訊填寫列 (選填，即時同步至下方報告與 PDF) -->
-            <div class="max-w-5xl mx-auto mb-5 sm:mb-6 bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-amber-200/80">
+            <!-- 學生基本資料填寫列 (獨立三欄位：班級、座號、姓名，即時同步至報告書與 PDF) -->
+            <div class="no-print max-w-5xl mx-auto mb-5 sm:mb-6 bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-amber-200/80">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h3 class="text-sm font-black text-amber-800 flex items-center gap-2">
-                        <i data-lucide="pen-line" class="w-4 h-4 text-amber-600 shrink-0"></i> 學生探究作業填寫區（選填，將自動同步至報告書與 PDF）
+                        <i data-lucide="pen-line" class="w-4 h-4 text-amber-600 shrink-0"></i> 學生基本資料填寫（將自動同步至報告書與 PDF）
                     </h3>
-                    <span class="text-[11px] text-stone-400">留空亦可直接匯出空白手寫作答版 PDF</span>
+                    <span class="text-[11px] text-stone-400">下方挑戰題皆可直接輸入作答，留空則匯出手寫作答線</span>
                 </div>
-                <div class="grid md:grid-cols-3 gap-3 mb-3">
-                    <input type="text" id="studentClassInput" oninput="syncStudentInfo()" placeholder="班級／座號 (例如: 高一忠 08號)"
-                        class="px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition">
-                    <input type="text" id="studentNameInput" oninput="syncStudentInfo()" placeholder="學生姓名"
-                        class="px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition">
-                    <div id="quizProgressBadge" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/70 text-xs font-bold text-amber-800">
-                        <i data-lucide="award" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                        <span id="quizProgressText">挑戰測驗：尚未作答</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label for="studentClassInput" class="block text-[11px] font-bold text-stone-500 mb-1">班級</label>
+                        <input type="text" id="studentClassInput" oninput="syncStudentInfo()" placeholder="例如: 104"
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label for="studentSeatInput" class="block text-[11px] font-bold text-stone-500 mb-1">座號</label>
+                        <input type="text" id="studentSeatInput" oninput="syncStudentInfo()" placeholder="例如: 37號"
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label for="studentNameInput" class="block text-[11px] font-bold text-stone-500 mb-1">姓名</label>
+                        <input type="text" id="studentNameInput" oninput="syncStudentInfo()" placeholder="請輸入姓名"
+                            class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <div id="quizProgressBadge" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/70 text-xs font-bold text-amber-800 h-[42px]">
+                            <i data-lucide="award" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                            <span id="quizProgressText" class="truncate">挑戰測驗：尚未作答</span>
+                        </div>
                     </div>
                 </div>
-                <textarea id="studentNotesInput" rows="3" oninput="syncStudentInfo()" placeholder="在此記錄你對這座城市的氣候觀察、與花蓮的比較心得，或挑戰作業的回答摘要..."
-                    class="w-full px-4 py-2.5 rounded-xl border border-stone-200 text-base sm:text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-stone-50 focus:bg-white transition resize-y"></textarea>
             </div>
 
             <div id="portfolioReport" class="bg-white p-5 sm:p-8 md:p-12 rounded-3xl sm:rounded-[2.5rem] shadow-2xl max-w-5xl mx-auto border border-stone-100 relative overflow-hidden">
@@ -324,11 +345,13 @@
                 <div class="flex flex-col md:flex-row justify-between md:items-end border-b-4 border-stone-900 pb-6 sm:pb-8 mb-8 sm:mb-10 relative z-10">
                     <div>
                         <div class="inline-flex items-center gap-2 bg-stone-900 text-amber-400 px-3 py-1 rounded-full text-xs font-bold mb-4">
-                            <i data-lucide="file-check" class="w-3 h-3"></i> CLIMATE REPORT 2.0
+                            <i data-lucide="file-check" class="w-3 h-3"></i> CLIMATE REPORT 3.0
                         </div>
                         <h2 id="reportMainTitle" class="text-3xl sm:text-4xl md:text-5xl font-black text-stone-900 tracking-tight mb-2">--</h2>
                         <p class="text-stone-500 font-medium text-sm sm:text-base">氣候特徵與生態分析報告</p>
-                        <p id="reportStudentMeta" class="hidden mt-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 inline-block px-3 py-1 rounded-lg"></p>
+                        <p id="reportStudentMeta" class="mt-2.5 text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 inline-block px-3.5 py-1.5 rounded-lg">
+                            班級：________　｜　座號：______　｜　姓名：__________
+                        </p>
                     </div>
                     <div class="text-left md:text-right mt-4 md:mt-0">
                         <div class="flex items-center md:justify-end gap-2 text-amber-600 font-black text-sm mb-1 uppercase tracking-widest">
@@ -356,11 +379,11 @@
                 </div>
 
                 <div class="grid md:grid-cols-2 gap-8 md:gap-12">
-                    <div class="space-y-6">
+                    <div class="flex flex-col gap-6">
                         <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
                             <div class="w-2 h-8 bg-emerald-500 rounded-full"></div> 氣候類型判讀
                         </h3>
-                        <div class="bg-emerald-50/50 p-6 rounded-3xl border border-emerald-100 h-full">
+                        <div class="bg-emerald-50/50 p-6 rounded-3xl border border-emerald-100 flex-1">
                             <p id="reportType" class="text-2xl font-black text-emerald-700 mb-2">--</p>
                             <div class="mb-4 text-xs text-emerald-800/70 bg-white/60 p-3 rounded-xl border border-emerald-100">
                                 <span class="font-bold block mb-1">判讀標準：</span>
@@ -369,11 +392,11 @@
                             <p id="reportSummary" class="text-sm text-stone-600 leading-relaxed text-justify font-medium">尚未選擇城市。</p>
                         </div>
                     </div>
-                    <div class="space-y-6">
+                    <div class="flex flex-col gap-6">
                         <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
                             <div class="w-2 h-8 bg-sky-500 rounded-full"></div> 鄰近生態與特徵
                         </h3>
-                        <div class="bg-sky-50/50 p-6 rounded-3xl border border-sky-100 h-full">
+                        <div class="bg-sky-50/50 p-6 rounded-3xl border border-sky-100 flex-1">
                             <div class="flex items-center gap-3 mb-4">
                                 <div class="bg-sky-200 p-2 rounded-lg text-sky-700"><i data-lucide="mountain" class="w-5 h-5"></i></div>
                                 <p id="reportPark" class="font-black text-sky-900 text-lg">--</p>
@@ -392,34 +415,97 @@
                     </div>
                 </div>
 
-                <!-- 參考挑戰作業與延伸探究任務 -->
-                <div class="mt-12 pt-10 border-t border-stone-200/80">
-                    <h3 class="text-lg font-bold text-stone-800 mb-5 flex items-center gap-2">
-                        <div class="w-2 h-8 bg-amber-500 rounded-full"></div> 參考挑戰作業與延伸探究任務
-                    </h3>
-                    <div id="reportAssignmentsContainer" class="grid md:grid-cols-2 gap-4">
-                        <div class="md:col-span-2 bg-amber-50/60 border border-amber-200/70 rounded-2xl p-5 text-sm text-stone-500 text-center">
-                            請先在「探索城市」頁面選擇或搜尋任一城市，系統將自動產生專屬的地理探究挑戰作業。
+                <!-- 地理位置與 Google 地圖對照（與探索城市相同嵌入模式，並支援 PDF 自動底圖快照） -->
+                <div class="mt-10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
+                            <div class="w-2 h-8 bg-indigo-500 rounded-full"></div> 地理位置與 Google 地圖對照
+                        </h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="reportCoordsText" class="text-xs font-mono font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">尚未定位</span>
+                            <a id="reportExternalMapLink" href="#" target="_blank" rel="noopener noreferrer" data-html2canvas-ignore="true"
+                                class="no-print hidden text-xs font-bold text-stone-600 hover:text-amber-700 bg-stone-100 hover:bg-amber-50 border border-stone-200 px-3 py-1 rounded-full transition items-center gap-1">
+                                <i data-lucide="external-link" class="w-3 h-3"></i> 開啟 Google 地圖
+                            </a>
                         </div>
                     </div>
 
-                    <!-- 學生探究筆記顯示區 (同步上方輸入框，未填寫則顯示作答線供列印手寫) -->
-                    <div class="mt-6 bg-stone-50 border border-stone-200/80 rounded-2xl p-5">
-                        <p class="text-[11px] font-black text-amber-700 uppercase tracking-widest mb-2 flex items-center gap-1.5">
-                            <i data-lucide="notebook-pen" class="w-3.5 h-3.5"></i> 我的探究筆記與作業回覆
+                    <!-- 圖層與縮放切換列（僅於瀏覽介面顯示，匯出 PDF 時自動隱藏） -->
+                    <div data-html2canvas-ignore="true" class="no-print flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="inline-flex bg-stone-100 p-1 rounded-xl border border-stone-200 gap-1">
+                            <button type="button" onclick="setReportMapType('k')" id="reportMapType-k"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-stone-900 text-amber-400 shadow-sm">
+                                衛星空拍
+                            </button>
+                            <button type="button" onclick="setReportMapType('m')" id="reportMapType-m"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900">
+                                標準地圖
+                            </button>
+                        </div>
+                        <div class="inline-flex bg-stone-100 p-1 rounded-xl border border-stone-200 gap-1">
+                            <button type="button" onclick="setReportMapZoom(11)" id="reportMapZoom-11"
+                                class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-stone-900 text-amber-400 shadow-sm">
+                                城市近景
+                            </button>
+                            <button type="button" onclick="setReportMapZoom(6)" id="reportMapZoom-6"
+                                class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900">
+                                區域位置
+                            </button>
+                            <button type="button" onclick="setReportMapZoom(3)" id="reportMapZoom-3"
+                                class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900">
+                                全球對照
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-stone-100/80 p-3 sm:p-4 rounded-3xl border border-stone-200/80">
+                        <div class="relative w-full aspect-[16/10] sm:aspect-[21/9] min-h-[260px] rounded-2xl overflow-hidden bg-stone-800 border border-stone-200 shadow-inner">
+                            <div id="reportMapPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-stone-400 bg-stone-800">
+                                <div class="bg-stone-700 p-3.5 rounded-full mb-3 text-amber-500">
+                                    <i data-lucide="map-pin" class="w-7 h-7"></i>
+                                </div>
+                                <p class="text-sm font-medium">請先於「探索城市」選擇任一城市以顯示<br>Google 地圖實景對照</p>
+                            </div>
+                            <iframe id="reportMapFrame" class="hidden w-full h-full border-none opacity-0 transition-opacity duration-500"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                            <!-- 匯出 PDF 專用高解析底圖快照畫布（瀏覽器安全限制無法直接截圖跨網域 iframe，下載時自動切換） -->
+                            <canvas id="portfolioMapCanvas" width="840" height="360" class="hidden w-full h-full object-cover bg-[#eaf4fb]"></canvas>
+                            <!-- 地標浮動標籤（放於左下角，避免遮蔽 Google 地圖左上資訊框與右下縮放鈕） -->
+                            <div id="reportMapParkLabel" class="hidden absolute bottom-3 left-3 max-w-[78%] sm:max-w-[55%] bg-white/95 backdrop-blur-md shadow-lg px-3 py-2 rounded-xl text-xs items-center gap-2.5 z-10 border border-white/60">
+                                <div class="bg-gradient-to-br from-amber-500 to-orange-600 p-1.5 rounded-lg text-white shrink-0">
+                                    <i data-lucide="mountain" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-[10px] text-stone-500 font-bold uppercase tracking-wider leading-none mb-0.5">鄰近地理特徵</p>
+                                    <p id="reportMapParkName" class="font-black text-stone-900 text-xs truncate">--</p>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-stone-500 mt-2.5 text-center">
+                            瀏覽介面即時嵌入 Google 地圖；點擊下方「下載完整報告書 (PDF)」時會自動截取同視角衛星／地圖底圖。
                         </p>
-                        <div id="reportStudentNotesDisplay" class="text-sm text-stone-700 leading-relaxed whitespace-pre-wrap min-h-[76px]">
-                            <div class="border-b border-dashed border-stone-300 h-7"></div>
-                            <div class="border-b border-dashed border-stone-300 h-7"></div>
-                            <div class="border-b border-dashed border-stone-300 h-7"></div>
+                    </div>
+                </div>
+
+                <!-- 參考挑戰作業與延伸探究任務（每題附專屬學生作答填寫區） -->
+                <div class="mt-12 pt-10 border-t border-stone-200/80">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <h3 class="text-lg font-bold text-stone-800 flex items-center gap-2">
+                            <div class="w-2 h-8 bg-amber-500 rounded-full"></div> 參考挑戰題與自主探究作答區
+                        </h3>
+                        <span data-html2canvas-ignore="true" class="text-xs text-stone-400">請於各題下方輸入你的探索回答，完成後再點擊最下方按鈕下載 PDF</span>
+                    </div>
+                    <div id="reportAssignmentsContainer" class="grid md:grid-cols-2 gap-5">
+                        <div class="md:col-span-2 bg-amber-50/60 border border-amber-200/70 rounded-2xl p-5 text-sm text-stone-500 text-center">
+                            請先在「探索城市」頁面選擇或搜尋任一城市，系統將自動產生專屬的地理探究挑戰題供填寫。
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="max-w-5xl mx-auto mt-10 mb-12 px-4">
-                <button onclick="downloadPDF()" class="w-full bg-stone-900 text-white py-5 rounded-[2rem] hover:bg-amber-600 font-bold text-lg flex justify-center items-center gap-3 shadow-xl shadow-stone-900/20 transition-all transform hover:-translate-y-1">
-                    <i data-lucide="file-down"></i> 下載完整報告書 (PDF)
+            <div class="no-print max-w-5xl mx-auto mt-10 mb-12 px-4">
+                <button onclick="downloadPDF()" class="w-full bg-stone-900 text-white py-5 rounded-[2rem] hover:bg-amber-600 font-bold text-base sm:text-lg flex justify-center items-center gap-3 shadow-xl shadow-stone-900/20 transition-all transform hover:-translate-y-1">
+                    <i data-lucide="file-down"></i> 確認作答完成，下載完整報告書 (PDF)
                 </button>
             </div>
         </section>
@@ -427,7 +513,7 @@
 
     <!-- 頁尾署名 -->
     <footer class="mt-auto border-t border-amber-200/70 bg-amber-50/60 py-5 text-center">
-        <p class="text-xs sm:text-sm font-bold text-stone-600 tracking-wider">花蓮女中 YBC製作 26.12.12</p>
+        <p class="text-xs sm:text-sm font-bold text-stone-600 tracking-wider">花蓮女中地理代理 YBC製作 &nbsp;26.12</p>
     </footer>
 
     <!-- API 金鑰設定彈窗 (支援 GitHub Pages 安全獨立部署) -->
@@ -463,7 +549,7 @@
                     <p class="font-bold text-amber-900">沒有 API 金鑰？</p>
                     <p class="text-[11px] text-stone-500">可直接開啟 Gemini Canvas 分享版，登入個人帳號即可免金鑰使用 AI 探索。</p>
                 </div>
-                <a href="https://share.gemini.google/9W7UAMehvZvO" target="_blank" rel="noopener noreferrer" class="shrink-0 w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                <a href="https://share.gemini.google/jtbgHbqf7w4W" target="_blank" rel="noopener noreferrer" class="gemini-share-link shrink-0 w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
                     <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
                     <span>在自己的 Gemini 中開啟</span>
                 </a>
@@ -487,12 +573,18 @@
         // 全域狀態、圖表配色、氣候判讀標準與提示訊息
         // =========================================================================
         const defaultApiKey = "";
+        // 3.0 共享連結集中管理：在 Gemini 畫面右上角點擊「分享」取得 3.0 新連結後，只需替換此處網址即可全站同步
+        const GEMINI_SHARE_URL = "https://share.gemini.google/jtbgHbqf7w4W";
         let appMode = 'builtin';
         let activeCategory = '全部';
         let currentCity = '--';
+        let currentCityMeta = { region: null, isHighland: false };
         let currentQuizData = [];
         let quizAnsweredCount = 0;
         let quizCorrectCount = 0;
+        let currentCityCoords = { lat: null, lng: null, name: '', park: '' };
+        let reportMapType = 'k'; // 'k': 衛星空拍（預設，同探索城市）, 'm': 標準地圖
+        let reportMapZoom = 11;  // 11: 城市近景, 6: 區域位置, 3: 全球對照
 
         const chartColors = {
             temp: '#f43f5e',
@@ -503,18 +595,18 @@
 
         // 依據理想大陸圖「甲 氣候帶（14種）」＋非地帶性「高地氣候」建立台灣高中地理判讀標準
         const climateDefinitions = {
-            "熱帶雨林氣候": { c: "> 18°C", w: "---", r: "> 2000mm", f: "全年高溫多雨，無明顯乾季（月雨量皆 > 60mm）" },
-            "熱帶莽原氣候": { c: "> 18°C", w: "---", r: "750-1500mm", f: "乾濕季極明顯（高日照時多雨、低日照時乾旱）" },
+            "熱帶雨林氣候": { c: "> 18°C", w: "---", r: "> 2000mm", f: "全年高溫多雨，無明顯乾季（月雨量皆 ≥ 60mm）" },
+            "熱帶莽原氣候": { c: "> 18°C", w: "---", r: "750-1500mm", f: "非亞洲季風區為主，乾濕季極明顯（高日照多雨、低日照乾旱）" },
             "熱帶乾燥氣候": { c: "> 10°C（多 > 18°C）", w: "酷熱", r: "< 500mm", f: "蒸發量大於降水量，副熱帶高壓或涼流影響" },
-            "溫帶地中海型氣候": { c: "0°C ~ 18°C", w: "> 20°C", r: "500-1000mm", f: "夏乾冬雨（副熱帶高壓與西風帶交替控制）" },
-            "溫帶海洋性氣候": { c: "0°C ~ 10°C", w: "< 22°C（夏涼）", r: "500-1000mm", f: "全年有雨、秋冬略多，年溫差小（受西風影響）" },
-            "溫帶大陸性氣候": { c: "< 0°C", w: "> 10°C", r: "500-1000mm", f: "年溫差大，夏季對流雨較多，冬季嚴寒" },
-            "夏雨型暖溫帶氣候": { c: "0°C ~ 18°C", w: "> 22°C", r: "750-1500mm", f: "全年濕潤、夏季多雨，冬季溫和（大陸東岸）" },
-            "熱帶季風氣候": { c: "> 18°C", w: "---", r: "> 1500mm", f: "乾濕季分明，夏季西南季風帶來豪雨" },
-            "副熱帶季風氣候": { c: "0°C ~ 18°C", w: "> 22°C（夏熱）", r: "> 1000mm", f: "夏熱多雨、冬溫和（迎風坡全年有雨）" },
-            "溫帶季風氣候": { c: "< 0°C", w: "> 20°C", r: "500-1200mm", f: "季風顯著，多為夏雨冬乾（日本海側冬雪豐沛）" },
+            "溫帶地中海型氣候": { c: "0°C ~ 18°C", w: "多 > 20°C", r: "300-1000mm", f: "夏乾冬雨（副熱帶高壓與西風帶交替控制）" },
+            "溫帶海洋性氣候": { c: "0°C ~ 10°C", w: "< 22°C（夏涼）", r: "500-1200mm", f: "全年有雨、秋冬略多，年溫差小（受西風影響）" },
+            "溫帶大陸性氣候": { c: "< 0°C", w: "> 10°C（多 > 18°C）", r: "500-1000mm", f: "非季風區中高緯內陸，年溫差大，夏雨較多、冬嚴寒" },
+            "夏雨型暖溫帶氣候": { c: "0°C ~ 18°C（局部暖冬）", w: "> 22°C（夏熱）", r: "750-1750mm", f: "非亞洲大陸東岸，受暖流與信風影響，全年濕潤、夏季多雨" },
+            "熱帶季風氣候": { c: "> 18°C", w: "---", r: "> 1500mm", f: "南亞／東南亞季風區，乾濕季分明，夏季西南季風帶來豪雨" },
+            "副熱帶季風氣候": { c: "0°C ~ 18°C（局部暖冬）", w: "> 22°C（夏熱）", r: "> 1000mm", f: "東亞季風區，夏熱多雨、冬溫和（迎風坡全年有雨）" },
+            "溫帶季風氣候": { c: "< 0°C", w: "> 20°C", r: "500-1500mm", f: "東亞季風區，多夏雨冬乾（日本海側冬雪豐沛）" },
             "溫帶乾燥氣候": { c: "< 0°C（多數）", w: "夏暖或夏熱", r: "< 500mm", f: "深居內陸或背風坡，年溫差大、乾燥少雨" },
-            "副極地氣候": { c: "< 0°C（嚴寒）", w: "> 10°C（短暫）", r: "250-500mm", f: "冬長嚴寒、夏短（> 10°C 月數少於 4 個月）" },
+            "副極地氣候": { c: "< 0°C（海島可 ≥ 0°C）", w: "> 10°C（短暫）", r: "200-900mm", f: "冬長夏短（月均溫 > 10°C 少於 4 個月）" },
             "極地苔原氣候": { c: "< -10°C", w: "0°C ~ 10°C", r: "< 400mm", f: "全年低溫，僅夏季短暫解凍，無喬木生長" },
             "極地冰原氣候": { c: "< -20°C", w: "< 0°C", r: "< 250mm", f: "終年冰封，降水極少且皆為降雪" },
             "高地氣候": { c: "隨海拔遞減", w: "< 24°C（夏涼）", r: "迎風坡多雨", f: "垂直變化顯著，日溫差大、年溫差小" }
@@ -578,7 +670,8 @@
 
         // =========================================================================
         // 52 座世界重要代表城市內建資料庫（嚴格對齊圖中 14 種氣候帶＋高地氣候、11 種自然景觀帶）
-        // 數據參考：WMO 世界氣象組織 / 中央氣象署 / JMA 1991–2020 氣候平均值
+        // 數據參考：WMO 世界氣象組織 / 中央氣象署 / JMA / NOAA 1991–2020 氣候平均值
+        // 區域原則：季風氣候限於東亞／東南亞／南亞季風區；非亞洲副熱帶大陸東岸歸為夏雨型暖溫帶氣候
         // =========================================================================
         const builtInCities = [
             // --- 亞洲 (15) ---
@@ -589,7 +682,7 @@
                 climate_type_name: "副熱帶季風氣候", landscape_zone: "常綠闊葉林",
                 park_name: "太魯閣國家公園", park_lat: 24.158, park_lng: 121.621,
                 endemic_species: "臺灣獼猴、臺灣藍鵲、太魯閣櫟、清水圓柏等特有動植物。",
-                analysis: "面臨太平洋與黑潮暖流，背倚中央山脈，夏秋受颱風與季風共伴效應影響雨量豐沛（9–10月最多），冬季東北季風迎風面亦多雨，全年溫暖濕潤。"
+                analysis: "面臨太平洋與黑潮暖流，背倚中央山脈，夏秋受颱風與季風共伴效應影響雨量豐沛（9–10月最多），冬季東北季風迎風面亦多雨。（註：臺灣教材歸為副熱帶季風氣候；因黑潮增溫，1991–2020 年 1 月均溫達 18.3°C，在純柯本溫度指標上已擦邊熱帶氣候 Am 邊界。）"
             },
             {
                 official_name: "臺北", continent: "亞洲",
@@ -607,7 +700,7 @@
                 climate_type_name: "副熱帶季風氣候", landscape_zone: "常綠闊葉林",
                 park_name: "富士箱根伊豆國立公園", park_lat: 35.360, park_lng: 138.727,
                 endemic_species: "日本獼猴、日本鬣羚、染井吉野櫻與日本柳杉。",
-                analysis: "受季風與太平洋黑潮影響，四季分明，夏秋受梅雨與颱風帶來豐沛降水，冬季受山地阻擋較為晴朗乾燥，但最冷月均溫仍維持在 0°C 以上。"
+                analysis: "受東亞季風與太平洋黑潮影響，四季分明，夏秋受梅雨與颱風帶來豐沛降水，冬季受山地阻擋較晴朗乾燥、最冷月高於 0°C。（柯本屬 Cfa，因位居東亞季風區，臺灣教材歸為副熱帶季風氣候，以與非亞洲的夏雨型暖溫帶區隔。）"
             },
             {
                 official_name: "札幌", continent: "亞洲",
@@ -649,10 +742,10 @@
                 official_name: "曼谷", continent: "亞洲",
                 temps: [27.0, 28.3, 29.5, 30.5, 29.9, 29.5, 29.0, 28.8, 28.3, 28.1, 27.8, 26.5],
                 rains: [13, 20, 42, 91, 248, 157, 175, 219, 334, 292, 50, 6],
-                climate_type_name: "熱帶莽原氣候", landscape_zone: "疏林莽原",
+                climate_type_name: "熱帶季風氣候", landscape_zone: "熱帶雨林或季風林",
                 park_name: "考艾國家公園", park_lat: 14.439, park_lng: 101.372,
                 endemic_species: "亞洲象、白掌長臂猿、柚木與熱帶蘭花。",
-                analysis: "終年高溫，受西南與東北季風交替影響，5–10 月為明顯雨季，11–4 月為乾燥涼熱季，乾濕季對比極為鮮明。"
+                analysis: "終年高溫，位於中南半島熱帶季風區，受西南與東北季風交替支配，5–10 月為明顯雨季，11–4 月為乾季。（註：臺灣教材依季風環流系統歸為熱帶季風氣候；若純依柯本最乾月公式 < 100 − 年雨量/25 計算，則屬熱帶莽原 Aw 過渡型。）"
             },
             {
                 official_name: "胡志明市", continent: "亞洲",
@@ -661,7 +754,7 @@
                 climate_type_name: "熱帶季風氣候", landscape_zone: "熱帶雨林或季風林",
                 park_name: "吉仙國家公園", park_lat: 11.423, park_lng: 107.428,
                 endemic_species: "爪哇犀牛棲地（保育區）、長臂猿、紅樹林與熱帶闊葉林。",
-                analysis: "位於中南半島南部，終年高溫（最冷月 26°C），5–11 月受西南季風吹拂降雨豐沛，年雨量近 2,000mm，12–4 月則為乾季。"
+                analysis: "位於中南半島南部，終年高溫（最冷月 26°C），5–11 月受西南季風吹拂降雨豐沛、年雨量近 2,000mm，12–4 月則為乾季。（註：臺灣教材歸為熱帶季風氣候；純柯本乾月公式因 2 月僅 4mm 亦介於 Am／Aw 過渡帶。）"
             },
             {
                 official_name: "孟買", continent: "亞洲",
@@ -679,16 +772,16 @@
                 climate_type_name: "高地氣候", landscape_zone: "高山植物帶（垂直景觀帶）",
                 park_name: "喜馬拉雅山谷與奇旺國家公園", park_lat: 27.717, park_lng: 85.324,
                 endemic_species: "尼泊爾國花杜鵑、雪豹（高海拔）、喜馬拉雅黑熊。",
-                analysis: "海拔約 1,400 公尺，雖位於副熱帶緯度且受南亞夏季季風帶來豐沛雨量，但因地勢較高使夏季最暖月約 24°C、日夜溫差大，呈現夏涼冬溫的高地氣候特色。"
+                analysis: "海拔約 1,400 公尺，雖位於副熱帶緯度且受南亞夏季季風帶來豐沛雨量，但因地勢較高使夏季最暖月約 23.9°C、日夜溫差大，呈現夏涼冬溫的高地氣候特色。（註：柯本分類代碼為 Cwa 副熱帶夏雨過渡型。）"
             },
             {
                 official_name: "拉薩", continent: "亞洲",
-                temps: [-0.1, 2.7, 6.2, 9.3, 13.3, 16.8, 16.6, 16.0, 14.4, 10.0, 4.3, 0.4],
+                temps: [0.6, 3.1, 6.5, 9.8, 13.8, 17.5, 17.5, 16.7, 15.2, 10.8, 5.4, 1.7],
                 rains: [1, 1, 4, 9, 30, 85, 141, 128, 58, 7, 1, 1],
                 climate_type_name: "高地氣候", landscape_zone: "高山植物帶（垂直景觀帶）",
                 park_name: "納木錯與念青唐古拉山", park_lat: 29.652, park_lng: 91.172,
                 endemic_species: "藏羚羊、犛牛、雪蓮花與青稞。",
-                analysis: "位於海拔約 3,650 公尺的青藏高原河谷，空氣稀薄、日照強烈（日光城）。冬季白晝回暖但夜間嚴寒，日溫差極大；6 月最暖（16.8°C），7–8 月因雨季雲量增多氣溫略降。"
+                analysis: "位於海拔約 3,650 公尺的青藏高原河谷，空氣稀薄、日照強烈（日光城）。冬季白晝回暖但夜間嚴寒，日溫差極大；6–7 月最暖（17.5°C），8 月因雨季雲量增多氣溫略降。（1991–2020 資料，柯本邊界介於 BSk／Cwb／Dwb。）"
             },
             {
                 official_name: "烏蘭巴托", continent: "亞洲",
@@ -697,7 +790,7 @@
                 climate_type_name: "溫帶乾燥氣候", landscape_zone: "溫帶草原-乾草原",
                 park_name: "特勒吉國家公園", park_lat: 47.921, park_lng: 107.460,
                 endemic_species: "普氏野馬、蒙古野驢、草原旱獺與耐旱禾本科短草。",
-                analysis: "深居歐亞大陸內陸高原，距海遙遠且山脈阻隔水氣，年雨量僅約 260mm 且集中於夏季；冬季酷寒低於 -20°C，年溫差近 40°C，為溫帶草原氣候代表。"
+                analysis: "深居歐亞大陸內陸高原，距海遙遠且山脈阻隔水氣，年雨量僅約 263mm 且集中於夏季；冬季酷寒低於 -20°C，年溫差近 40°C，為溫帶草原氣候代表（柯本 BSk）。"
             },
             {
                 official_name: "杜拜", continent: "亞洲",
@@ -715,7 +808,7 @@
                 climate_type_name: "副極地氣候", landscape_zone: "寒帶針葉林",
                 park_name: "勒拿河柱狀岩自然公園", park_lat: 61.106, park_lng: 127.358,
                 endemic_species: "馴鹿、紫貂、西伯利亞落葉松與白樺。",
-                analysis: "位於西伯利亞內陸高緯度區，冬季酷寒可近 -40°C，夏季短暫溫暖（> 10°C 僅 3 個月），年溫差逼近 60°C，廣布永凍土與寒帶針葉林（泰加林）。"
+                analysis: "位於西伯利亞內陸高緯度區，冬季酷寒可近 -40°C，夏季短暫溫暖（> 10°C 僅 3 個月），年溫差逼近 60°C，年雨量雖僅約 218mm 但因低溫蒸發極弱，仍廣布永凍土與寒帶針葉林（泰加林）。"
             },
 
             // --- 歐洲 (9) ---
@@ -789,7 +882,7 @@
                 climate_type_name: "副極地氣候", landscape_zone: "寒帶針葉林",
                 park_name: "辛格韋德利國家公園", park_lat: 64.255, park_lng: -21.129,
                 endemic_species: "北極狐、海鸚（Puffin）、冰島馬與苔蘚地衣。",
-                analysis: "鄰近北極圈卻受北大西洋暖流強烈調節，冬季不致嚴寒，但夏季極為短暫涼爽（> 10°C 僅 2 個月），全年多風多雨，屬海洋性副極地氣候。"
+                analysis: "鄰近北極圈卻受北大西洋暖流強烈調節，冬季不致嚴寒，但夏季極為短暫涼爽（> 10°C 僅 2 個月），全年多風多雨，屬海洋性副極地氣候（柯本代碼 Cfc，臺灣教材依夏短冷涼歸為副極地氣候）。"
             },
             {
                 official_name: "朗伊爾城", continent: "歐洲",
@@ -809,7 +902,7 @@
                 climate_type_name: "夏雨型暖溫帶氣候", landscape_zone: "溫帶落葉林",
                 park_name: "阿第倫達克公園與哈德遜河谷", park_lat: 41.318, park_lng: -73.988,
                 endemic_species: "白尾鹿、美洲黑熊、糖楓與北美紅橡。",
-                analysis: "位居北美大陸東岸，受大西洋濕氣與墨西哥灣暖流影響，全年降水豐沛且夏季略多，四季分明，最冷月均溫略高於 0°C。"
+                analysis: "位居北美大陸東岸（非亞洲季風區），受大西洋濕氣與墨西哥灣暖流影響，全年降水豐沛且夏季略多，四季分明。（註：1991–2020 年 1 月均溫升至 0.6°C 轉屬柯本 Cfa，早期 1961–1990 氣候值則因 1 月低於 0°C 常標示為溫帶大陸性 Dfa。）"
             },
             {
                 official_name: "芝加哥", continent: "北美洲",
@@ -840,12 +933,12 @@
             },
             {
                 official_name: "邁阿密", continent: "北美洲",
-                temps: [20.1, 21.2, 22.6, 24.6, 26.8, 28.2, 28.9, 29.0, 28.3, 26.6, 23.8, 21.4],
-                rains: [41, 57, 76, 80, 136, 246, 165, 226, 250, 161, 83, 52],
-                climate_type_name: "熱帶季風氣候", landscape_zone: "熱帶雨林或季風林",
+                temps: [20.3, 21.5, 22.8, 24.8, 26.7, 28.2, 28.9, 29.0, 28.3, 26.7, 23.8, 21.8],
+                rains: [46, 55, 62, 85, 161, 267, 187, 243, 260, 194, 90, 62],
+                climate_type_name: "夏雨型暖溫帶氣候", landscape_zone: "常綠闊葉林",
                 park_name: "佛羅里達大沼澤國家公園", park_lat: 25.286, park_lng: -80.898,
                 endemic_species: "美洲短吻鱷、西印度海牛、紅樹林與鋸齒草。",
-                analysis: "最冷月均溫高於 18°C，受墨西哥灣暖流、信風與颶風影響，夏秋雨量極為豐沛、冬季相對少雨，熱帶濕地與常綠林生態發達。"
+                analysis: "位於北美大陸東岸副熱帶緯度，並非亞洲季風區；受墨西哥灣暖流、信風與夏季颶風影響，夏秋雨量豐沛、冬季相對少雨（NOAA 1991–2020 年雨量 1,712mm），臺灣高中地理歸類為夏雨型暖溫帶氣候。（註：因暖流增溫使 1 月均溫達 20.3°C，在純柯本溫度指標上已擦邊熱帶氣候 Am 邊界。）"
             },
             {
                 official_name: "溫哥華", continent: "北美洲",
@@ -854,16 +947,16 @@
                 climate_type_name: "溫帶海洋性氣候", landscape_zone: "溫帶落葉林",
                 park_name: "太平洋沿岸國家公園", park_lat: 49.029, park_lng: -125.675,
                 endemic_species: "美洲黑熊、白頭海雕、花旗松與北美紅檜。",
-                analysis: "位居北美西岸盛行西風迎風坡並受阿拉斯加暖流影響，冬暖夏涼、秋冬降雨特別豐沛，沿海廣布茂密溫帶森林。"
+                analysis: "位居北美西岸盛行西風迎風坡並受阿拉斯加暖流影響，冬暖夏涼、秋冬降雨特別豐沛；最乾月（7 月）仍有 36mm（≥ 30mm），不符地中海型乾季標準，屬溫帶海洋性氣候（柯本 Cfb）。"
             },
             {
                 official_name: "丹佛", continent: "北美洲",
-                temps: [-0.7, 0.9, 5.4, 9.2, 14.3, 20.1, 23.4, 22.4, 17.8, 10.6, 4.1, -0.6],
-                rains: [11, 12, 23, 44, 58, 49, 55, 43, 27, 25, 18, 12],
+                temps: [-0.2, 0.4, 5.3, 8.8, 14.1, 20.1, 23.9, 22.7, 18.2, 10.6, 4.1, -0.4],
+                rains: [10, 10, 22, 43, 55, 49, 54, 40, 34, 25, 16, 9],
                 climate_type_name: "溫帶乾燥氣候", landscape_zone: "溫帶草原-乾草原",
                 park_name: "落磯山國家公園", park_lat: 40.342, park_lng: -105.683,
                 endemic_species: "北美大角羊、美洲野牛、草原短草與黃松。",
-                analysis: "位於落磯山脈東側背風雨影區，西風水氣遭山脈阻擋，年雨量僅約 375mm，晴天多、日夜溫差大，為北美大平原西側溫帶乾草原代表。"
+                analysis: "位於落磯山脈東側背風雨影區，西風水氣遭山脈阻擋，年雨量僅約 367mm（NOAA 1991–2020 DIA 站），晴天多、日夜溫差大，為北美大平原西側溫帶乾草原代表（柯本 BSk）。"
             },
             {
                 official_name: "墨西哥城", continent: "北美洲",
@@ -910,7 +1003,7 @@
                 climate_type_name: "熱帶莽原氣候", landscape_zone: "疏林莽原",
                 park_name: "蒂茹卡國家公園", park_lat: -22.950, park_lng: -43.285,
                 endemic_species: "金獅面狨、巨嘴鳥、大西洋棕櫚與鳳梨科植物。",
-                analysis: "位居南半球熱帶大西洋岸，12–3 月為高日照濕熱夏季，6–8 月為相對涼爽少雨的乾季，受巴西暖流與東南信風調節。"
+                analysis: "位居南半球熱帶大西洋岸（非亞洲季風區），12–3 月為高日照濕熱夏季，6–8 月為相對涼爽少雨的乾季，受巴西暖流與東南信風調節。"
             },
             {
                 official_name: "利馬", continent: "南美洲",
@@ -946,7 +1039,7 @@
                 climate_type_name: "夏雨型暖溫帶氣候", landscape_zone: "溫帶草原-濕草原",
                 park_name: "彭巴草原與伊貝拉濕地", park_lat: -34.603, park_lng: -58.381,
                 endemic_species: "水豚、美洲鴕、彭巴草與巴西刺桐。",
-                analysis: "位居南半球副熱帶大陸東岸，受大西洋暖濕氣流影響，全年有雨、夏季較濕熱、冬季溫和（最冷月約 11°C），是世界著名彭巴農牧草原區。"
+                analysis: "位居南半球副熱帶大陸東岸（非亞洲季風區），受大西洋暖濕氣流影響，全年有雨、夏季較濕熱、冬季溫和（最冷月約 11°C），是世界著名彭巴農牧草原區。"
             },
 
             // --- 非洲 (6) ---
@@ -984,7 +1077,7 @@
                 climate_type_name: "熱帶莽原氣候", landscape_zone: "疏林莽原",
                 park_name: "萊基自然保護區", park_lat: 6.441, park_lng: 3.535,
                 endemic_species: "莫納猴、紅樹林沼澤、油棕與可可。",
-                analysis: "位居西非幾內亞灣岸，全年高溫濕熱，受西南氣流影響 4–10 月雨量充沛，冬季受撒哈拉乾熱哈馬丹風影響而形成明顯乾季。"
+                analysis: "位居西非幾內亞灣岸（非亞洲季風區），全年高溫濕熱，受西南氣流影響 4–10 月雨量充沛，冬季受撒哈拉乾熱哈馬丹風影響而形成明顯乾季（柯本 Aw）。"
             },
             {
                 official_name: "開普敦", continent: "非洲",
@@ -999,10 +1092,10 @@
                 official_name: "約翰尼斯堡", continent: "非洲",
                 temps: [19.5, 19.0, 18.0, 15.0, 12.6, 9.8, 10.0, 12.5, 15.9, 17.5, 18.2, 19.1],
                 rains: [125, 90, 91, 54, 13, 9, 4, 6, 27, 72, 117, 105],
-                climate_type_name: "夏雨型暖溫帶氣候", landscape_zone: "溫帶草原-濕草原",
+                climate_type_name: "高地氣候", landscape_zone: "高山植物帶（垂直景觀帶）",
                 park_name: "克魯格國家公園與南非高草原", park_lat: -26.204, park_lng: 28.047,
                 endemic_species: "非洲草原象、白犀牛、跳羚與南非高草原禾草。",
-                analysis: "位居南非東南部高原（海拔約 1,750 公尺），南半球夏季（11–3 月）午後雷陣雨旺盛，冬季（6–8 月）晴朗乾爽，屬夏雨型暖溫帶氣候。"
+                analysis: "位居海拔約 1,753 公尺的南非高草原（Highveld），雖位於副熱帶緯度且夏雨冬乾，但因海拔高聳使最暖月僅約 19.5°C（< 22°C），屬副熱帶高地氣候（柯本 Cwb）；同國東南沿海低地（如德班）才是典型的夏雨型暖溫帶氣候（Cfa）。"
             },
 
             // --- 大洋洲 (4) ---
@@ -1013,7 +1106,7 @@
                 climate_type_name: "夏雨型暖溫帶氣候", landscape_zone: "常綠闊葉林",
                 park_name: "藍山國家公園", park_lat: -33.715, park_lng: 150.312,
                 endemic_species: "無尾熊、袋鼠、鴨嘴獸與各類尤加利樹。",
-                analysis: "位於澳洲東南岸、東澳暖流流經且迎東南信風，全年各月皆有穩定降雨且夏秋較多，夏暖冬溫，四季變化柔和。"
+                analysis: "位於澳洲東南岸（非亞洲季風區）、東澳暖流流經且迎東南信風，全年各月皆有穩定降雨且夏秋較多，夏暖冬溫，四季變化柔和。"
             },
             {
                 official_name: "奧克蘭", continent: "大洋洲",
@@ -1066,10 +1159,7 @@
 
         const continentsList = ["全部", "亞洲", "歐洲", "北美洲", "南美洲", "非洲", "大洋洲", "南極洲"];
 
-        // =========================================================================
-        // 三模式切換與內建／自訂城市庫介面
-        // =========================================================================
-        // 嚴格對齊圖中「乙 自然景觀帶（11種）」＋高山植物帶
+        // 嚴格對齊高中地理課綱「甲 氣候帶（14種）」＋「高地氣候」對應之自然景觀帶
         const landscapeByClimate = {
             "熱帶雨林氣候": "熱帶雨林或季風林",
             "熱帶季風氣候": "熱帶雨林或季風林",
@@ -1088,6 +1178,26 @@
             "高地氣候": "高山植物帶（垂直景觀帶）"
         };
 
+        // 安全跳脫 HTML 字元，防止動態內容破壞 DOM 或造成 XSS
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 集中同步全站「在自己的 Gemini 中開啟」共享連結
+        function applyShareLinkUrls() {
+            document.querySelectorAll('a.gemini-share-link').forEach(anchor => {
+                anchor.href = GEMINI_SHARE_URL;
+            });
+        }
+
+        // =========================================================================
+        // 雙模式切換、API 金鑰彈窗與內建城市庫介面
+        // =========================================================================
         function setAppMode(mode) {
             appMode = mode === 'ai' ? 'ai' : 'builtin';
             const activeClass = 'justify-center px-3 sm:px-5 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 bg-stone-900 text-amber-400 shadow';
@@ -1217,7 +1327,7 @@
             if (badge) badge.innerText = `顯示 ${filtered.length} / ${builtInCities.length} 城市`;
 
             if (filtered.length === 0) {
-                const safeKw = kw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const safeKw = escapeHtml(kw);
                 const jsKw = kw.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 grid.innerHTML = `
                     <div class="col-span-full py-5 text-center space-y-2.5">
@@ -1230,7 +1340,7 @@
                 return;
             }
 
-            // 防劇透：按鈕僅顯示城市名稱，不顯示氣候類型或景觀帶
+            // 防劇透：按鈕僅顯示城市名稱，不提前洩露氣候類型或自然景觀帶
             grid.innerHTML = filtered.map(c => {
                 const isSelected = currentCity === c.official_name;
                 return `
@@ -1238,16 +1348,14 @@
                         class="px-2 py-2.5 rounded-xl text-xs font-bold transition-all border text-center truncate active:scale-95 ${isSelected
                             ? 'bg-stone-900 text-amber-400 border-stone-900 shadow-md'
                             : 'bg-amber-50/40 text-stone-700 border-stone-200/80 hover:bg-amber-100 hover:border-amber-300 hover:text-amber-900'}">
-                        ${c.official_name}
+                        ${escapeHtml(c.official_name)}
                     </button>
                 `;
             }).join('');
         }
 
         function handleSearchInput() {
-            if (appMode === 'builtin') {
-                renderBuiltInCities();
-            }
+            if (appMode === 'builtin') renderBuiltInCities();
         }
 
         function handleEnter(e) {
@@ -1264,17 +1372,13 @@
                     return;
                 }
                 const match = builtInCities.find(c => c.official_name.includes(kw));
-                if (match) {
-                    loadBuiltInCity(match.official_name);
-                } else {
-                    // 內建庫找不到時，自動切換至自由搜尋模式直接查詢
-                    quickSearchWithAI(kw);
-                }
+                if (match) loadBuiltInCity(match.official_name);
+                else quickSearchWithAI(kw);
             }
         }
 
         // =========================================================================
-        // 歷史紀錄（點選不覆寫搜尋框，避免其他城市從選單消失）
+        // 歷史紀錄
         // =========================================================================
         function updateHistory(city) {
             if (!city || city === '--') return;
@@ -1296,7 +1400,7 @@
             }
             container.innerHTML = `<span class="text-[11px] text-stone-400 self-center mr-1">最近探索：</span>` +
                 history.map(city => {
-                    const safeCity = city.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    const safeCity = escapeHtml(city);
                     const jsCity = city.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                     return `<button onclick="selectHistoryCity('${jsCity}')" class="text-xs bg-white text-stone-600 px-3 py-1 rounded-full border border-stone-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-300 transition font-medium">${safeCity}</button>`;
                 }).join('');
@@ -1339,7 +1443,6 @@
             const wrongLandscapes = shuffleArray(allLandscapes.filter(l => l !== city.landscape_zone)).slice(0, 3);
             const q2Opts = shuffleArray([city.landscape_zone, ...wrongLandscapes]);
 
-            // 第 3 題：內建城市考洲別，自訂城市考南北半球／最暖月判讀
             const tMin = Math.min(...city.temps);
             const tMax = Math.max(...city.temps);
             const totalRain = Math.round(city.rains.reduce((a, b) => a + b, 0));
@@ -1359,10 +1462,12 @@
                 };
             } else {
                 const correctMonthDesc = `最暖月落在 ${maxTMonth} 月（${tMax.toFixed(1)}°C），最冷月落在 ${minTMonth} 月（${tMin.toFixed(1)}°C）`;
-                const alt1 = `最暖月落在 ${((maxTMonth + 5) % 12) + 1} 月，最冷月落在 ${((minTMonth + 5) % 12) + 1} 月`;
-                const alt2 = `全年各月均溫完全相同，年溫差為 0°C`;
-                const alt3 = `最冷月均溫高於最暖月均溫`;
-                const q3Opts = shuffleArray([correctMonthDesc, alt1, alt2, alt3]);
+                const q3Opts = shuffleArray([
+                    correctMonthDesc,
+                    `最暖月落在 ${((maxTMonth + 5) % 12) + 1} 月，最冷月落在 ${((minTMonth + 5) % 12) + 1} 月`,
+                    `全年各月均溫完全相同，年溫差為 0°C`,
+                    `最冷月均溫高於最暖月均溫`
+                ]);
                 q3Obj = {
                     question: `依據「${city.official_name}」的月均溫曲線，下列何者敘述正確？`,
                     options: q3Opts,
@@ -1371,7 +1476,6 @@
                 };
             }
 
-            // 旅遊與生活調適題
             let correctPrep = "隨身攜帶雨具並注意季節交替的溫差變化";
             if (city.climate_type_name.includes("極地") || city.climate_type_name.includes("副極地")) {
                 correctPrep = "準備高強度防寒羽絨衣與防風防凍裝備";
@@ -1436,55 +1540,89 @@
         function loadBuiltInCity(cityName) {
             const city = builtInCities.find(c => c.official_name === cityName);
             if (!city) return;
-            const payload = {
-                ...city,
-                quiz: generateBuiltInQuiz(city)
-            };
+            const payload = { ...city, quiz: generateBuiltInQuiz(city) };
             applyCityPayload(payload);
             renderBuiltInCities();
             showToast(`已載入「${city.official_name}」氣候資料與探究任務！`, 'success');
         }
 
         // =========================================================================
-        // 產生與渲染「參考挑戰作業」及學生筆記同步
+        // 啟發性「參考挑戰題與自主探究作答區」（含思考線索、與花蓮量化對比及獨立作答區）
         // =========================================================================
         function generateChallengeAssignments(data) {
             const temps = data.temps || [];
             const rains = data.rains || [];
             const tMin = temps.length ? Math.min(...temps) : 0;
             const tMax = temps.length ? Math.max(...temps) : 0;
+            const tRange = (tMax - tMin).toFixed(1);
             const totalRain = Math.round(rains.reduce((a, b) => a + b, 0));
-            const maxMonthIdx = temps.indexOf(tMax) + 1;
-            const minMonthIdx = temps.indexOf(tMin) + 1;
-            const isSouthHemisphere = (data.park_lat !== undefined && data.park_lat < 0) || (minMonthIdx >= 6 && minMonthIdx <= 8 && (maxMonthIdx <= 2 || maxMonthIdx === 12));
+            const maxTMonth = temps.length ? temps.indexOf(tMax) + 1 : 7;
+            const minTMonth = temps.length ? temps.indexOf(tMin) + 1 : 1;
+            const maxR = rains.length ? Math.max(...rains) : 0;
+            const minR = rains.length ? Math.min(...rains) : 0;
+            const maxRMonth = rains.length ? rains.indexOf(maxR) + 1 : 8;
+            const minRMonth = rains.length ? rains.indexOf(minR) + 1 : 1;
+            const isSouth = (typeof data.park_lat === 'number' && data.park_lat < 0) || (minTMonth >= 6 && minTMonth <= 8 && (maxTMonth <= 2 || maxTMonth === 12));
+            const typeName = data.climate_type_name || '';
 
-            const hemisphereHint = isSouthHemisphere
-                ? `觀察該地最冷月落在 ${minMonthIdx} 月、最暖月落在 ${maxMonthIdx} 月，請說明這代表它位於哪一個半球，並描述 T/P 散佈圖的季節軌跡？`
-                : `觀察該地最暖月落在 ${maxMonthIdx} 月、最冷月落在 ${minMonthIdx} 月，請從 T/P 散佈圖的月份連線軌跡描述其季節乾濕變化。`;
+            // 花蓮基準值（1991–2020）：年雨量 2,038 mm、最冷月 18.3°C
+            const hualienTotalRain = 2038;
+            const hualienColdT = 18.3;
+            const rainRatio = (totalRain / hualienTotalRain).toFixed(2);
+            const coldDiff = (tMin - hualienColdT).toFixed(1);
 
-            const compareTarget = data.official_name === "花蓮" ? "臺北或倫敦" : "臺灣花蓮";
+            // 任務一：圖表偵探（依氣候型態客製反直覺推理）
+            let detectiveDesc = `觀察上方 T/P 散佈圖的 12 個月份連線：最暖落在 ${maxTMonth} 月（${tMax.toFixed(1)}°C）、最多雨落在 ${maxRMonth} 月（${maxR}mm），最少雨則是 ${minRMonth} 月（${minR}mm）。請問「氣溫最高」與「雨量最多」是同步出現還是錯開的？試從大氣環流或地形推測背後的原因。`;
+            let detectiveHint = `思考線索：注意 1→12 月的連線是順時針／逆時針繞圈、上下拉長還是縮成一小團？年溫差 ${tRange}°C 告訴你什麼秘密？`;
+
+            if (typeName.includes('地中海')) {
+                detectiveDesc = `奇怪！通常氣溫越高越容易有對流雨，但 ${data.official_name} 在最熱的 ${maxTMonth} 月（${tMax.toFixed(1)}°C）幾乎沒下雨，反而在冷涼時雨量衝上高峰（${maxRMonth} 月 ${maxR}mm）。請解開這個「高溫卻少雨」的季節錯位謎團！`;
+                detectiveHint = `思考線索：試著追蹤一年當中「副熱帶高氣壓」與「盛行西風帶」如何隨太陽直射點南北移動。`;
+            } else if (data.official_name === '札幌') {
+                detectiveDesc = `多數溫帶季風城市都是「夏雨冬乾」，為什麼札幌在冰冷的 12–2 月降水反而相當豐沛（1 月達 108mm）？請用這張雨溫圖反駁「季風區冬天一定乾冷」的刻板印象！`;
+                detectiveHint = `思考線索：在地圖上看看西北季風吹向札幌之前，先經過了什麼溫暖水域與地形？`;
+            } else if (typeName.includes('高地')) {
+                detectiveDesc = `${data.official_name} 處於中低緯度，理論上應該很炎熱，但圖表卻顯示最暖月只有 ${tMax.toFixed(1)}°C，年溫差僅 ${tRange}°C。請扮演氣候偵探，指出是哪一項「非緯度因素」改寫了它的氣溫曲線？`;
+                detectiveHint = `思考線索：對照「每上升 100 公尺氣溫約降 0.6°C」與當地海拔，思考為何當地「日溫差」往往比「年溫差」還驚人！`;
+            } else if (typeName.includes('極地') || typeName.includes('副極地')) {
+                detectiveDesc = `看著 ${data.official_name} 的雨溫圖：全年年雨量僅 ${totalRain}mm（其實比很多乾燥區還少），但地表卻能維持冰原、苔原或廣大針葉林。為什麼這麼少降水卻不會變成炎熱沙漠？`;
+                detectiveHint = `思考線索：決定一個地方乾不乾旱，除了「降水量」，還必須考慮什麼會與氣溫高度相關的指標？（提示：蒸發量！）`;
+            } else if (isSouth) {
+                detectiveDesc = `從圖表一眼就能揭穿 ${data.official_name} 的「秘密」：它的最冷月居然落在 ${minTMonth} 月（${tMin.toFixed(1)}°C）、最暖月落在 ${maxTMonth} 月（${tMax.toFixed(1)}°C）！如果一位臺灣朋友 7 月要飛過去旅遊，你會給他什麼行前穿搭警告？`;
+                detectiveHint = `思考線索：對照 T/P 散佈圖中 1–2 月與 7–8 月的位置，解釋地球公轉與直射點偏移如何讓南北半球四季顛倒。`;
+            }
+
+            // 任務二：空間對比（與花蓮的量化差距；花蓮則改與同緯度沙漠對比）
+            let compareTitle = `花蓮 vs ${data.official_name}：誰更宜居？`;
+            let compareDesc = `數據實證：${data.official_name} 的年雨量約為花蓮（2,038mm）的 ${rainRatio} 倍，最冷月均溫比花蓮（18.3°C）${Number(coldDiff) >= 0 ? '高' : '低'}了 ${Math.abs(Number(coldDiff)).toFixed(1)}°C。如果這兩座城市要交換彼此的主要農作物或觀光季節，會遇到什麼問題？`;
+            let compareHint = `思考線索：從「緯度、海陸位置、季風／風帶、洋流、地形」中挑出最關鍵的 2 項因子，解釋為什麼會有這樣的倍數差距！`;
+
+            if (data.official_name === '花蓮') {
+                compareTitle = `同緯度大翻轉：花蓮 vs 杜拜／開羅`;
+                compareDesc = `攤開世界地圖，花蓮（24°N）和阿拉伯半島的杜拜（25°N）、撒哈拉邊緣的開羅（30°N）緯度非常相近，但花蓮年雨量高達 2,038mm，杜拜卻不到 100mm。請解開這條「北回歸線附近綠洲 vs 沙漠」的驚人密碼！`;
+                compareHint = `思考線索：比較「大陸東岸 vs 西岸／內陸」在風系、副熱帶高壓、黑潮暖流與颱風／季風上的根本差異。`;
+            }
+
+            // 任務三：生活設計（情境化建築／產業／生活調適挑戰）
+            let designDesc = `假如你是 ${data.official_name} 的綠建築設計師，要蓋一棟「夏天省冷氣／冬季好保暖、又能應付豪雨或乾旱」的環保民宅，你會在屋頂坡度、通風窗戶、屋簷騎樓、外牆顏色或建材上加入哪 2 個設計巧思？`;
+            if (typeName.includes('乾燥')) {
+                designDesc = `假如你是 ${data.official_name} 的永續建築師，面對年雨量僅 ${totalRain}mm 與劇烈日夜溫差，你會如何設計「零冷氣沙漠住宅」（牆厚、窗戶大小、中庭水池、外牆色彩與集露方式）？`;
+            } else if (typeName.includes('極地') || typeName.includes('副極地')) {
+                designDesc = `假如你要在 ${data.official_name} 設計一座極寒研究基地，面對最低均溫 ${tMin.toFixed(1)}°C 與凍土融化風險，地基、窗戶、屋頂坡度與能源系統該怎麼設計才不會變形或失溫？`;
+            } else if (data.official_name === '花蓮') {
+                designDesc = `假如你要在花蓮設計一棟「耐強風、抗地震、防潮濕又應付夏秋豪雨」的環保校園教室，你會在屋頂坡度、通風窗戶、屋簷騎樓、排水設施或建材上加入哪 2 個設計巧思？`;
+            }
+            const designHint = `作答挑戰：請至少引用上方圖表中的「1 個月份或真實數據」來支撐你的設計理由！`;
+
+            // 任務四：地圖與未來（連動 Google 衛星空拍與區域縮放）
+            const mapFutureDesc = `請將上方的 Google 地圖切換為「衛星空拍」與「區域位置」，觀察 ${data.official_name} 及「${data.park_name || '周邊地區'}」：地表呈現哪些關鍵地貌或顏色特徵（例如海岸、山脈屏障、盆地、綠洲、草原或冰蓋）？這些條件如何孕育出「${data.landscape_zone || '當地'}」生態（如：${data.endemic_species || '特有物種'}）？想像 30 年後氣溫再上升 2°C 且極端氣候加劇，這裡最先拉響的警報會是什麼？你能提出 1 個調適或保育行動嗎？`;
+            const mapFutureHint = `思考線索：觀察「地形／水體／植被分布／都市擴張」彼此的連動關係，試著把你的提案寫得具體可行！`;
 
             return [
-                {
-                    tag: "任務一・圖表判讀",
-                    title: "T/P 散佈圖季節軌跡分析",
-                    desc: `${hemisphereHint}（年雨量約 ${totalRain}mm，年溫差約 ${(tMax - tMin).toFixed(1)}°C）`
-                },
-                {
-                    tag: "任務二・跨區比較",
-                    title: `與「${compareTarget}」的氣候對比`,
-                    desc: `請比較「${data.official_name}（${data.climate_type_name}）」與「${compareTarget}」在冬溫、夏溫與降水季節分布上的差異，並推測造成差異的主因（緯度、洋流、地形或風帶）。`
-                },
-                {
-                    tag: "任務三・人地互動",
-                    title: "在地生活與產業調適",
-                    desc: `因應「${data.climate_type_name}」的環境條件，當地居民在傳統建築形式、主要農牧業活動或旅遊旺季選擇上，發展出哪些調適策略？請舉出 2 個實例。`
-                },
-                {
-                    tag: "任務四・生態探究",
-                    title: "自然景觀帶與環境變遷",
-                    desc: `查閱「${data.park_name}」與「${data.landscape_zone || '當地自然景觀帶'}」的生態特色，思考在全球暖化或極端氣候趨勢下，當地特有物種可能面臨哪些衝擊？`
-                }
+                { tag: "任務一・圖表偵探", title: "解碼曲線背後的季節謎團", desc: detectiveDesc, hint: detectiveHint },
+                { tag: "任務二・空間對比", title: compareTitle, desc: compareDesc, hint: compareHint },
+                { tag: "任務三・生活設計", title: "打造順應氣候的在地提案", desc: designDesc, hint: designHint },
+                { tag: "任務四・地圖與未來", title: "衛星空拍實察與 +2°C 預測", desc: mapFutureDesc, hint: mapFutureHint }
             ];
         }
 
@@ -1492,50 +1630,62 @@
             const container = document.getElementById('reportAssignmentsContainer');
             if (!container) return;
             if (!assignments || assignments.length === 0) {
-                container.innerHTML = `<div class="md:col-span-2 bg-amber-50/60 border border-amber-200/70 rounded-2xl p-5 text-sm text-stone-500 text-center">尚無參考挑戰作業。</div>`;
+                container.innerHTML = `<div class="md:col-span-2 bg-amber-50/60 border border-amber-200/70 rounded-2xl p-5 text-sm text-stone-500 text-center">尚無參考挑戰題。</div>`;
                 return;
             }
             container.innerHTML = assignments.map((item, idx) => {
                 const isObj = typeof item === 'object' && item !== null;
-                const tag = isObj ? item.tag : `探究任務 ${idx + 1}`;
-                const title = isObj ? item.title : `延伸思考題 ${idx + 1}`;
-                const desc = isObj ? item.desc : String(item);
+                const tag = escapeHtml(isObj ? (item.tag || `探究任務 ${idx + 1}`) : `探究任務 ${idx + 1}`);
+                const title = escapeHtml(isObj ? (item.title || `延伸思考題 ${idx + 1}`) : `延伸思考題 ${idx + 1}`);
+                const desc = escapeHtml(isObj ? (item.desc || '') : String(item));
+                const hint = isObj && item.hint ? escapeHtml(item.hint) : '';
                 return `
-                    <div class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex flex-col gap-1.5">
-                        <span class="inline-block w-fit text-[10px] font-black text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md">${tag}</span>
+                    <div class="bg-amber-50/60 border border-amber-200/80 rounded-2xl p-4 sm:p-5 flex flex-col gap-2">
+                        <span class="inline-block w-fit text-[10px] font-black text-amber-800 bg-amber-200/70 px-2.5 py-0.5 rounded-md">${tag}</span>
                         <h4 class="font-bold text-stone-900 text-sm">${title}</h4>
-                        <p class="text-xs text-stone-600 leading-relaxed text-justify">${desc}</p>
+                        <p class="text-xs text-stone-700 leading-relaxed text-justify">${desc}</p>
+                        ${hint ? `<div class="text-[11px] text-amber-900/90 bg-white/80 border border-amber-200/70 rounded-xl px-3 py-2 leading-relaxed">💡 ${hint}</div>` : ''}
+                        <div class="pt-2 mt-auto border-t border-amber-200/60">
+                            <label for="assignment-input-${idx}" class="block text-[11px] font-bold text-amber-800 mb-1.5">✏️ 我的探究回答：</label>
+                            <textarea id="assignment-input-${idx}" rows="3" oninput="syncAssignmentAnswer(${idx})"
+                                placeholder="請在此輸入你的觀察證據、推論與創意回答..."
+                                class="assignment-textarea w-full px-3 py-2 rounded-xl border border-amber-200/90 bg-white text-xs text-stone-800 leading-relaxed focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none resize-y"></textarea>
+                            <div id="assignment-print-${idx}" class="assignment-print-answer hidden">
+                                <div class="border-b border-dashed border-stone-300 h-6"></div>
+                                <div class="border-b border-dashed border-stone-300 h-6"></div>
+                                <div class="border-b border-dashed border-stone-300 h-6"></div>
+                            </div>
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
+        function syncAssignmentAnswer(idx) {
+            const ta = document.getElementById(`assignment-input-${idx}`);
+            const printBox = document.getElementById(`assignment-print-${idx}`);
+            if (!ta || !printBox) return;
+            const val = ta.value.trim();
+            if (val) {
+                printBox.textContent = val;
+                printBox.className = 'assignment-print-answer hidden text-xs text-stone-800 leading-relaxed whitespace-pre-wrap bg-white p-3 rounded-xl border border-amber-200/80 min-h-[54px]';
+            } else {
+                printBox.className = 'assignment-print-answer hidden';
+                printBox.innerHTML = `
+                    <div class="border-b border-dashed border-stone-300 h-6"></div>
+                    <div class="border-b border-dashed border-stone-300 h-6"></div>
+                    <div class="border-b border-dashed border-stone-300 h-6"></div>
+                `;
+            }
+        }
+
         function syncStudentInfo() {
             const cls = (document.getElementById('studentClassInput')?.value || '').trim();
+            const seat = (document.getElementById('studentSeatInput')?.value || '').trim();
             const name = (document.getElementById('studentNameInput')?.value || '').trim();
-            const notes = (document.getElementById('studentNotesInput')?.value || '').trim();
-
             const metaEl = document.getElementById('reportStudentMeta');
             if (metaEl) {
-                if (cls || name) {
-                    metaEl.innerText = `探究學生：${[cls, name].filter(Boolean).join(' ')}`;
-                    metaEl.classList.remove('hidden');
-                } else {
-                    metaEl.classList.add('hidden');
-                }
-            }
-
-            const notesEl = document.getElementById('reportStudentNotesDisplay');
-            if (notesEl) {
-                if (notes) {
-                    notesEl.textContent = notes;
-                } else {
-                    notesEl.innerHTML = `
-                        <div class="border-b border-dashed border-stone-300 h-7"></div>
-                        <div class="border-b border-dashed border-stone-300 h-7"></div>
-                        <div class="border-b border-dashed border-stone-300 h-7"></div>
-                    `;
-                }
+                metaEl.innerText = `班級：${cls || '________'}　｜　座號：${seat || '______'}　｜　姓名：${name || '__________'}`;
             }
         }
 
@@ -1550,11 +1700,338 @@
             if (reportLine) reportLine.innerText = text;
         }
 
+        const MONSOON_ASIA_CITIES = new Set(["花蓮", "臺北", "東京", "札幌", "首爾", "北京", "孟買", "胡志明市", "曼谷"]);
+        const NON_MONSOON_CITIES = new Set(["邁阿密", "紐約", "布宜諾斯艾利斯", "雪梨", "里約熱內盧", "拉哥斯"]);
+
+        // 依城市所屬大氣環流分區判斷旗標（區隔亞洲季風區 vs 非亞洲大陸東岸夏雨型暖溫帶／熱帶莽原）
+        function getCityMeta(cityName, data) {
+            if (cityName === '邁阿密') {
+                return { region: 'non_monsoon_subtropical', isHighland: false };
+            }
+            if (MONSOON_ASIA_CITIES.has(cityName)) {
+                return { region: 'monsoon_asia', isHighland: false };
+            }
+            if (NON_MONSOON_CITIES.has(cityName)) {
+                return { region: 'non_monsoon', isHighland: false };
+            }
+            return {
+                region: null,
+                isHighland: Boolean(data && data.climate_type_name === '高地氣候')
+            };
+        }
+
+        // =========================================================================
+        // 成果報告 Google 地圖對照與 PDF 高解析底圖快照機制
+        // =========================================================================
+        function syncReportMapButtons() {
+            const activeBtn = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-stone-900 text-amber-400 shadow-sm';
+            const inactiveBtn = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-stone-600 hover:text-stone-900';
+            ['k', 'm'].forEach(t => {
+                const el = document.getElementById(`reportMapType-${t}`);
+                if (el) el.className = (reportMapType === t) ? activeBtn : inactiveBtn;
+            });
+            [11, 6, 3].forEach(z => {
+                const el = document.getElementById(`reportMapZoom-${z}`);
+                if (el) el.className = (reportMapZoom === z) ? activeBtn : inactiveBtn;
+            });
+        }
+
+        function setReportMapType(type) {
+            reportMapType = type === 'm' ? 'm' : 'k';
+            syncReportMapButtons();
+            if (currentCityCoords && currentCityCoords.name) {
+                refreshReportMapIframe();
+            }
+        }
+
+        function setReportMapZoom(zoom) {
+            reportMapZoom = [3, 6, 11].includes(zoom) ? zoom : 11;
+            syncReportMapButtons();
+            if (currentCityCoords && currentCityCoords.name) {
+                refreshReportMapIframe();
+            }
+        }
+
+        function refreshReportMapIframe() {
+            const iframe = document.getElementById('reportMapFrame');
+            const placeholder = document.getElementById('reportMapPlaceholder');
+            if (!iframe) return;
+            const { lat, lng, name, park } = currentCityCoords;
+            const hasCoords = typeof lat === 'number' && !isNaN(lat) && typeof lng === 'number' && !isNaN(lng);
+            const query = hasCoords ? `${lat},${lng}` : `${park ? park + ' ' : ''}${name}`;
+            iframe.src = `https://www.google.com/maps?q=${encodeURIComponent(query)}&t=${reportMapType}&z=${reportMapZoom}&output=embed`;
+            iframe.classList.remove('hidden');
+            setTimeout(() => { iframe.style.opacity = '1'; }, 250);
+            if (placeholder) placeholder.classList.add('hidden');
+        }
+
+        function updateReportMap(data) {
+            const latNum = typeof data.park_lat === 'number' ? data.park_lat : parseFloat(data.park_lat);
+            const lngNum = typeof data.park_lng === 'number' ? data.park_lng : parseFloat(data.park_lng);
+            const hasCoords = !isNaN(latNum) && !isNaN(lngNum);
+            currentCityCoords = {
+                lat: hasCoords ? latNum : null,
+                lng: hasCoords ? lngNum : null,
+                name: data.official_name || currentCity,
+                park: data.park_name || ''
+            };
+
+            const coordsText = document.getElementById('reportCoordsText');
+            const extLink = document.getElementById('reportExternalMapLink');
+            const parkLabel = document.getElementById('reportMapParkLabel');
+            const parkNameEl = document.getElementById('reportMapParkName');
+
+            if (coordsText) {
+                if (hasCoords) {
+                    const ns = latNum >= 0 ? 'N' : 'S';
+                    const ew = lngNum >= 0 ? 'E' : 'W';
+                    coordsText.innerText = `${Math.abs(latNum).toFixed(2)}°${ns}, ${Math.abs(lngNum).toFixed(2)}°${ew}`;
+                } else {
+                    coordsText.innerText = data.official_name || '已選取';
+                }
+            }
+
+            if (extLink) {
+                const q = hasCoords ? `${latNum},${lngNum}` : `${data.park_name || ''} ${data.official_name || ''}`.trim();
+                extLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+                extLink.classList.remove('hidden');
+                extLink.classList.add('inline-flex');
+            }
+
+            if (parkLabel && parkNameEl) {
+                parkNameEl.innerText = data.park_name || data.official_name || '--';
+                parkLabel.classList.remove('hidden');
+                parkLabel.classList.add('flex');
+            }
+
+            syncReportMapButtons();
+            refreshReportMapIframe();
+        }
+
+        function loadImageWithTimeout(url, timeoutMs = 4500) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                let settled = false;
+                const timer = setTimeout(() => {
+                    if (!settled) { settled = true; resolve(null); }
+                }, timeoutMs);
+                img.onload = () => {
+                    if (!settled) { settled = true; clearTimeout(timer); resolve(img); }
+                };
+                img.onerror = () => {
+                    if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+                };
+                img.src = url;
+            });
+        }
+
+        function drawGooglePin(ctx, x, y, label) {
+            // 陰影
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + 2, 7, 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 仿 Google 地圖紅色圖釘
+            ctx.fillStyle = '#ea4335';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x - 13, y - 14, x - 14, y - 30, x, y - 30);
+            ctx.bezierCurveTo(x + 14, y - 30, x + 13, y - 14, x, y);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#8b1a10';
+            ctx.beginPath();
+            ctx.arc(x, y - 20, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (label) {
+                ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+                const textW = ctx.measureText(label).width;
+                const bx = Math.min(Math.max(8, x - textW / 2 - 10), ctx.canvas.width - textW - 28);
+                const by = Math.max(8, y - 58);
+                ctx.fillStyle = 'rgba(28, 25, 23, 0.88)';
+                ctx.beginPath();
+                ctx.roundRect(bx, by, textW + 20, 24, 12);
+                ctx.fill();
+                ctx.fillStyle = '#fef3c7';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(label, bx + 10, by + 12.5);
+            }
+            ctx.restore();
+        }
+
+        function drawFallbackWorldMap(ctx, W, H, lat, lng, label) {
+            ctx.fillStyle = '#dceef9';
+            ctx.fillRect(0, 0, W, H);
+
+            // 經緯線格網與重要緯線
+            ctx.lineWidth = 0.8;
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.25)';
+            for (let lon = -150; lon <= 150; lon += 30) {
+                const x = ((lon + 180) / 360) * W;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+            }
+            for (let lt = -60; lt <= 60; lt += 30) {
+                const y = ((90 - lt) / 180) * H;
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+
+            // 赤道、回歸線與極圈
+            const drawRefLat = (lt, color, dash, txt) => {
+                const y = ((90 - lt) / 180) * H;
+                ctx.save();
+                ctx.strokeStyle = color; ctx.lineWidth = dash.length ? 1 : 1.4; ctx.setLineDash(dash);
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = color; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'left';
+                ctx.fillText(txt, 6, y - 3);
+                ctx.restore();
+            };
+            drawRefLat(66.5, 'rgba(37, 99, 235, 0.45)', [4, 4], '66.5°N');
+            drawRefLat(23.5, 'rgba(217, 119, 6, 0.55)', [5, 3], '23.5°N');
+            drawRefLat(0, 'rgba(220, 38, 38, 0.65)', [], '0° 赤道');
+            drawRefLat(-23.5, 'rgba(217, 119, 6, 0.55)', [5, 3], '23.5°S');
+            drawRefLat(-66.5, 'rgba(37, 99, 235, 0.45)', [4, 4], '66.5°S');
+
+            // 簡化七大洲陸地多邊形（離線與南極點備援）
+            const landPolygons = [
+                [[-168,66],[-162,70],[-130,70],[-95,70],[-75,62],[-56,52],[-67,44],[-76,35],[-81,25],[-97,22],[-87,21],[-82,9],[-92,15],[-106,20],[-117,32],[-125,49],[-140,60]],
+                [[-52,60],[-42,60],[-20,72],[-25,82],[-55,82],[-70,76]],
+                [[-80,10],[-62,10],[-50,0],[-35,-8],[-40,-23],[-54,-35],[-68,-55],[-74,-44],[-71,-18],[-81,-5]],
+                [[-10,36],[0,43],[-5,48],[10,54],[14,58],[20,69],[40,67],[65,70],[110,73],[155,69],[176,65],[155,55],[135,45],[122,39],[121,30],[115,22],[105,10],[100,15],[90,22],[78,8],[67,25],[58,22],[44,13],[34,31],[25,36],[12,41],[3,42]],
+                [[120.0,22.0],[121.9,25.2],[121.3,25.0],[120.2,22.8]],
+                [[130,31],[136,34],[141,38],[145,44],[141,45],[136,36]],
+                [[-17,15],[-6,36],[10,37],[32,31],[43,12],[51,11],[41,-10],[33,-26],[20,-35],[12,-17],[9,4],[-8,5]],
+                [[114,-22],[129,-14],[142,-11],[153,-26],[149,-37],[138,-35],[125,-34],[115,-34]],
+                [[167,-46],[172,-41],[175,-35],[178,-38],[172,-45]],
+                [[-180,-74],[-120,-73],[-60,-65],[0,-70],[60,-68],[120,-67],[180,-72],[180,-90],[-180,-90]]
+            ];
+
+            ctx.fillStyle = '#e7dfd1';
+            ctx.strokeStyle = '#a89f91';
+            ctx.lineWidth = 1;
+            landPolygons.forEach(poly => {
+                ctx.beginPath();
+                poly.forEach(([lon, lt], idx) => {
+                    const x = ((lon + 180) / 360) * W;
+                    const y = ((90 - lt) / 180) * H;
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            if (typeof lat === 'number' && !isNaN(lat) && typeof lng === 'number' && !isNaN(lng)) {
+                const px = ((lng + 180) / 360) * W;
+                const py = ((90 - lat) / 180) * H;
+                const ns = lat >= 0 ? 'N' : 'S';
+                const ew = lng >= 0 ? 'E' : 'W';
+                const tag = `${label || ''} (${Math.abs(lat).toFixed(1)}°${ns}, ${Math.abs(lng).toFixed(1)}°${ew})`;
+                drawGooglePin(ctx, px, py, tag.trim());
+            }
+
+            ctx.fillStyle = 'rgba(28, 25, 23, 0.58)';
+            ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('內建世界地理位置對照圖（離線／極區備援）', W - 10, H - 10);
+        }
+
+        async function renderMapSnapshotForPDF() {
+            const canvas = document.getElementById('portfolioMapCanvas');
+            if (!canvas) return 'fallback';
+            const W = 840, H = 360;
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, W, H);
+
+            const { lat, lng, name } = currentCityCoords || {};
+            const hasCoords = typeof lat === 'number' && !isNaN(lat) && typeof lng === 'number' && !isNaN(lng);
+
+            if (!hasCoords || Math.abs(lat) >= 82) {
+                drawFallbackWorldMap(ctx, W, H, lat, lng, name);
+                return 'fallback';
+            }
+
+            // 1. 若有填寫 Google Maps API 金鑰，優先截取 Google Static Maps 同視角原圖
+            const mapsKey = getMapsApiKey();
+            if (mapsKey) {
+                const staticType = reportMapType === 'm' ? 'roadmap' : 'satellite';
+                const staticUrl = `https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lng}&zoom=${reportMapZoom}&size=${W}x${H}&maptype=${staticType}&markers=color:red%7C${lat},${lng}&key=${encodeURIComponent(mapsKey)}`;
+                const staticImg = await loadImageWithTimeout(staticUrl, 4500);
+                if (staticImg) {
+                    ctx.drawImage(staticImg, 0, 0, W, H);
+                    return 'static';
+                }
+            }
+
+            // 2. 無金鑰或 Static Maps 不可用時，改拼接同視角 Esri 衛星／CARTO 標準圖磚
+            const z = reportMapZoom;
+            const tileSize = 256;
+            const numTiles = Math.pow(2, z);
+            const sinLat = Math.sin(lat * Math.PI / 180);
+            const centerWorldX = ((lng + 180) / 360) * tileSize * numTiles;
+            const centerWorldY = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * tileSize * numTiles;
+
+            const topLeftX = centerWorldX - W / 2;
+            const topLeftY = centerWorldY - H / 2;
+            const startTileX = Math.floor(topLeftX / tileSize);
+            const endTileX = Math.floor((topLeftX + W) / tileSize);
+            const startTileY = Math.floor(topLeftY / tileSize);
+            const endTileY = Math.floor((topLeftY + H) / tileSize);
+
+            const jobs = [];
+            for (let tx = startTileX; tx <= endTileX; tx++) {
+                for (let ty = startTileY; ty <= endTileY; ty++) {
+                    if (ty < 0 || ty >= numTiles) continue;
+                    const wrappedX = ((tx % numTiles) + numTiles) % numTiles;
+                    const url = reportMapType === 'k'
+                        ? `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${wrappedX}`
+                        : `https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wrappedX}/${ty}.png`;
+                    jobs.push(loadImageWithTimeout(url, 4500).then(img => ({ img, tx, ty })));
+                }
+            }
+
+            const results = await Promise.all(jobs);
+            const loaded = results.filter(r => r.img !== null);
+
+            if (loaded.length >= Math.max(1, Math.ceil(jobs.length / 2))) {
+                ctx.fillStyle = '#d4e6f1';
+                ctx.fillRect(0, 0, W, H);
+                loaded.forEach(({ img, tx, ty }) => {
+                    ctx.drawImage(img, Math.round(tx * tileSize - topLeftX), Math.round(ty * tileSize - topLeftY), tileSize, tileSize);
+                });
+                drawGooglePin(ctx, W / 2, H / 2, name);
+                ctx.fillStyle = 'rgba(255,255,255,0.78)';
+                ctx.fillRect(W - 210, H - 18, 210, 18);
+                ctx.fillStyle = '#334155';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'right';
+                ctx.fillText(reportMapType === 'k' ? '© Esri World Imagery' : '© CARTO / OpenStreetMap', W - 6, H - 5);
+                return 'tiles';
+            }
+
+            // 3. 離線或防火牆阻擋圖磚時，自動退回向量世界地圖確保 PDF 不空白
+            drawFallbackWorldMap(ctx, W, H, lat, lng, name);
+            return 'fallback';
+        }
+
         // =========================================================================
         // 統一將城市資料套用至全站 UI（內建與 AI 共用）
         // =========================================================================
         function applyCityPayload(data) {
             currentCity = data.official_name;
+            currentCityMeta = getCityMeta(currentCity, data);
             currentQuizData = data.quiz || [];
             updateHistory(currentCity);
 
@@ -1575,13 +2052,13 @@
             document.getElementById('analysisText').innerText = data.analysis || "--";
             document.getElementById('reportSummary').innerText = data.analysis || "--";
 
-            applyData(data.temps, data.rains, false);
+            applyData(data.temps, data.rains, false, currentCityMeta.isHighland, currentCityMeta.region);
 
-            // 更新地圖 / 街景（有 Maps Key 用街景，沒有則自動改為免費 Google 地圖嵌入）
+            // 更新探索頁面街景 / 地圖
             const iframe = document.getElementById('streetViewFrame');
             const mapsKey = getMapsApiKey();
             const streetViewUrl = `https://www.google.com/maps/embed/v1/streetview?key=${mapsKey}&location=${data.park_lat},${data.park_lng}&heading=210&pitch=10&fov=90`;
-            const fallbackUrl = `https://www.google.com/maps?q=${encodeURIComponent(data.park_name + ' ' + currentCity)}&t=k&z=11&output=embed`;
+            const fallbackUrl = `https://www.google.com/maps?q=${encodeURIComponent((data.park_name || '') + ' ' + currentCity)}&t=k&z=11&output=embed`;
             iframe.src = (mapsKey && data.park_lat !== undefined && data.park_lng !== undefined) ? streetViewUrl : fallbackUrl;
 
             iframe.classList.remove('hidden');
@@ -1594,10 +2071,13 @@
                 parkLabel.classList.remove('opacity-0', 'translate-y-[-10px]');
             }, 500);
 
+            // 更新成果報告中的 Google 地圖對照
+            updateReportMap(data);
+
             // 渲染 5 題測驗
             renderQuiz();
 
-            // 產生並渲染成果報告中的「參考挑戰作業」
+            // 產生並渲染成果報告中的啟發性探究題
             const assignments = (Array.isArray(data.assignments) && data.assignments.length > 0)
                 ? data.assignments
                 : generateChallengeAssignments(data);
@@ -1634,10 +2114,7 @@
                 return;
             }
 
-            // 留空時，在 Gemini Canvas 分享環境下會由系統自動帶入使用者的執行環境額度；
-            // 若於外部網頁（如 GitHub Pages）使用，則可透過右上角設定填入個人金鑰。
             const key = getGeminiApiKey();
-
             const btn = document.getElementById('searchBtn');
             const overlay = document.getElementById('loaderOverlay');
             btn.disabled = true;
@@ -1645,14 +2122,20 @@
             overlay.classList.remove('hidden');
 
             try {
-                const prompt = `你是一位臺灣高中地理專家。請一律使用「臺灣繁體中文慣用語」（如：紐西蘭、雪梨、伊比利半島、安地斯山、洪堡涼流、尤加利樹等），提供城市「${cityName}」的氣候數據、分析、4項探究挑戰作業與5題測驗題目。
-                【氣候類型名稱】必須嚴格從以下清單中擇一：
+                const prompt = `你是一位臺灣高中地理專家。請一律使用「臺灣繁體中文慣用語」（如：紐西蘭、雪梨、伊比利半島、安地斯山、洪堡涼流、尤加利樹等），提供城市「${cityName}」的氣候數據（優先使用 WMO / NOAA / 當地氣象局 1991–2020 平均值）、分析、4道高啟發性自主探究挑戰題與5題測驗題目。
+
+                【臺灣高中地理分類關鍵原則（務必嚴格遵守）】：
+                - 季風氣候（熱帶季風、副熱帶季風、溫帶季風）原則上僅用於「亞洲季風區」（東亞、東南亞、南亞）。
+                - 非亞洲大陸東岸副熱帶濕潤地區（如美國東南部、佛羅里達邁阿密、阿根廷東岸、澳洲東岸雪梨）應歸為「夏雨型暖溫帶氣候」，而非季風氣候。
+                - 非亞洲熱帶乾濕季地區（如西非、巴西東南部）應歸為「熱帶莽原氣候」。
+
+                【氣候類型名稱】必須嚴格從以下清單擇一：
                 熱帶雨林氣候、熱帶莽原氣候、熱帶乾燥氣候、溫帶地中海型氣候、溫帶海洋性氣候、溫帶大陸性氣候、夏雨型暖溫帶氣候、熱帶季風氣候、副熱帶季風氣候、溫帶季風氣候、溫帶乾燥氣候、副極地氣候、極地苔原氣候、極地冰原氣候、高地氣候。
 
-                【自然景觀帶名稱】必須嚴格從以下清單中擇一：
+                【自然景觀帶名稱】必須嚴格從以下清單擇一：
                 熱帶雨林或季風林、疏林莽原、沙漠、地中海灌木林、溫帶落葉林、溫帶草原-濕草原、溫帶草原-乾草原、常綠闊葉林、寒帶針葉林、寒帶苔原、寒帶冰原、高山植物帶（垂直景觀帶）。
 
-                請嚴格回傳 JSON 格式 (不要包含 Markdown 標記):
+                請嚴格回傳 JSON 格式（不要包含 Markdown 標記）：
                 {
                     "official_name": "臺灣繁體中文標準城市名",
                     "temps": [1-12月均溫, 12個數字array],
@@ -1662,12 +2145,12 @@
                     "park_name": "鄰近知名地理特徵/國家公園",
                     "park_lat": 緯度(數字), "park_lng": 經度(數字),
                     "endemic_species": "當地特有動植物簡介(50字內)",
-                    "analysis": "針對該地氣候成因與植被的專業分析(100字內)",
+                    "analysis": "針對該地氣候成因與植被的專業分析(120字內，若處於柯本邊界請附簡短說明)",
                     "assignments": [
-                        { "tag": "任務一・圖表判讀", "title": "簡短標題", "desc": "引導學生觀察該城市氣候圖或 T/P 散佈圖季節變化的探究問題" },
-                        { "tag": "任務二・跨區比較", "title": "簡短標題", "desc": "引導學生比較該城市與臺灣花蓮氣候差異與成因的探究問題" },
-                        { "tag": "任務三・人地互動", "title": "簡短標題", "desc": "探討該地氣候如何影響建築、農業或生活的實例探究" },
-                        { "tag": "任務四・生態探究", "title": "簡短標題", "desc": "探討當地自然景觀帶與氣候變遷衝擊的思考題" }
+                        { "tag": "任務一・圖表偵探", "title": "吸睛的謎團標題", "desc": "結合具體月份/數據提出反直覺推理題", "hint": "思考線索：不直接給答案的鷹架提示" },
+                        { "tag": "任務二・空間對比", "title": "跨區對比標題", "desc": "與臺灣花蓮（或同緯度反差地區）進行數據與成因對比的情境題", "hint": "思考線索：引導從緯度、風帶、海陸或洋流切入" },
+                        { "tag": "任務三・生活設計", "title": "設計挑戰標題", "desc": "化身建築師／農夫／旅人，設計順應當地氣候的具體提案", "hint": "作答挑戰：至少引用圖表中 1 個真實數據支撐理由" },
+                        { "tag": "任務四・地圖與未來", "title": "衛星空拍與 +2°C 預測", "desc": "引導學生切換上方 Google 地圖的衛星空拍與區域位置觀察地貌、連結生態並提出 +2°C 調適行動", "hint": "思考線索：觀察地形、水體、植被與聚落的空間連動" }
                     ],
                     "quiz": [
                         { "question": "關於${cityName}的地理敘述，何者正確？", "options": ["選項A", "選項B", "選項C", "選項D"], "answer": 0, "explanation": "簡短解析" },
@@ -1692,7 +2175,6 @@
                 const data = JSON.parse(cleanedJson);
                 applyCityPayload(data);
                 showToast(`已完成「${data.official_name}」氣候與探究分析！`, 'success');
-
             } catch (e) {
                 console.error(e);
                 if (e.isAuthError && !key) {
@@ -1726,13 +2208,13 @@
                 <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-stone-200 transition hover:shadow-md">
                     <div class="flex items-start gap-4">
                         <span class="bg-amber-100 text-amber-800 font-black px-3 py-1 rounded-lg text-sm shrink-0">Q${idx + 1}</span>
-                        <h3 class="text-base sm:text-lg font-bold text-stone-800 mb-5 flex-1 leading-snug">${q.question}</h3>
+                        <h3 class="text-base sm:text-lg font-bold text-stone-800 mb-5 flex-1 leading-snug">${escapeHtml(q.question)}</h3>
                     </div>
                     <div class="grid md:grid-cols-2 gap-3.5" id="q-${idx}-options">
                         ${q.options.map((opt, optIdx) => `
                             <button onclick="checkAnswer(${idx}, ${optIdx}, this)"
                                 class="option-btn w-full text-left p-4 rounded-xl border-2 border-stone-100 text-stone-600 text-sm font-medium transition hover:border-amber-300 hover:bg-amber-50">
-                                ${opt}
+                                ${escapeHtml(opt)}
                             </button>
                         `).join('')}
                     </div>
@@ -1756,11 +2238,11 @@
             if (optIdx === q.answer) {
                 btn.classList.add('correct');
                 quizCorrectCount++;
-                feedback.innerHTML = `<p class="font-bold text-emerald-600 flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> 正確！</p><p class="mt-1 text-stone-600">${q.explanation}</p>`;
+                feedback.innerHTML = `<p class="font-bold text-emerald-600 flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> 正確！</p><p class="mt-1 text-stone-600">${escapeHtml(q.explanation)}</p>`;
                 feedback.classList.add('bg-emerald-50', 'border', 'border-emerald-100');
             } else {
                 btn.classList.add('wrong');
-                feedback.innerHTML = `<p class="font-bold text-red-500 flex items-center gap-2"><i data-lucide="x-circle" class="w-4 h-4"></i> 錯誤</p><p class="mt-1 text-stone-600">正確答案是：${q.options[q.answer]}。<br>${q.explanation}</p>`;
+                feedback.innerHTML = `<p class="font-bold text-red-500 flex items-center gap-2"><i data-lucide="x-circle" class="w-4 h-4"></i> 錯誤</p><p class="mt-1 text-stone-600">正確答案是：${escapeHtml(q.options[q.answer])}。<br>${escapeHtml(q.explanation)}</p>`;
                 feedback.classList.add('bg-red-50', 'border', 'border-red-100');
             }
             quizAnsweredCount++;
@@ -1770,9 +2252,9 @@
         }
 
         // =========================================================================
-        // 氣候數據輸入、即時判讀與判讀關鍵顯示
+        // 氣候數據輸入與改良後柯本／臺灣高中課綱氣候自動判讀演算法
         // =========================================================================
-        function applyData(temps, rains, isInit = false) {
+        function applyData(temps, rains, isInit = false, isHighland = false, region = null) {
             temps.forEach((t, i) => {
                 const el = document.getElementById(`t-${i}`);
                 if (el) el.value = isInit ? '' : t;
@@ -1781,68 +2263,85 @@
                 const el = document.getElementById(`r-${i}`);
                 if (el) el.value = isInit ? '' : r;
             });
-            processClimate(temps, rains, isInit, false);
+            processClimate(temps, rains, isInit, false, isHighland, region);
         }
 
         function manualUpdate() {
             const t = Array.from({ length: 12 }, (_, i) => parseFloat(document.getElementById(`t-${i}`).value) || 0);
             const r = Array.from({ length: 12 }, (_, i) => parseFloat(document.getElementById(`r-${i}`).value) || 0);
-            processClimate(t, r, false, true, false);
+            processClimate(t, r, false, true, currentCityMeta.isHighland, currentCityMeta.region);
         }
 
-        function classifyClimateData(tArr, rArr, isHighland = false) {
+        function classifyClimateData(tArr, rArr, isHighland = false, region = null) {
             const tMin = Math.min(...tArr);
             const tMax = Math.max(...tArr);
+            const tAvg = tArr.reduce((a, b) => a + b, 0) / 12;
             const totalRain = rArr.reduce((a, b) => a + b, 0);
             const minRain = Math.min(...rArr);
             const monthsAbove10 = tArr.filter(t => t > 10).length;
 
-            // 自動判別南北半球以正確計算暖季與冷季雨量
+            // 自動判別南北半球以對齊夏半年／冬半年雨量
             const northSummerT = (tArr[5] + tArr[6] + tArr[7]) / 3;
             const northWinterT = (tArr[11] + tArr[0] + tArr[1]) / 3;
             const isSouth = northWinterT > northSummerT + 1.5;
 
-            const warmRain = isSouth
-                ? (rArr[11] + rArr[0] + rArr[1])
-                : (rArr[5] + rArr[6] + rArr[7]);
-            const coldRain = isSouth
-                ? (rArr[5] + rArr[6] + rArr[7])
-                : (rArr[11] + rArr[0] + rArr[1]);
+            const summerHalfRain = isSouth
+                ? (rArr[9] + rArr[10] + rArr[11] + rArr[0] + rArr[1] + rArr[2])
+                : (rArr[3] + rArr[4] + rArr[5] + rArr[6] + rArr[7] + rArr[8]);
+            const summerMonthsR = isSouth
+                ? [rArr[11], rArr[0], rArr[1]]
+                : [rArr[5], rArr[6], rArr[7]];
+            const winterMonthsR = isSouth
+                ? [rArr[5], rArr[6], rArr[7]]
+                : [rArr[11], rArr[0], rArr[1]];
 
-            if (isHighland && tMax >= 0) {
-                return "高地氣候";
-            }
+            const summerMinRain = Math.min(...summerMonthsR);
+            const warmRain = summerMonthsR.reduce((a, b) => a + b, 0);
+            const coldRain = winterMonthsR.reduce((a, b) => a + b, 0);
+
+            // 1. 極地與高地優先
             if (tMax < 0) return "極地冰原氣候";
             if (tMax < 10) return "極地苔原氣候";
+            if (isHighland) return "高地氣候";
 
-            // 乾燥氣候優先檢核：極度乾燥（< 250mm）直接歸類
-            if (totalRain < 250) {
-                return tMin >= 10 ? "熱帶乾燥氣候" : "溫帶乾燥氣候";
+            // 2. 柯本乾燥度門檻 Pth（避免雅庫次克等高緯冷涼少雨區被誤判為乾燥氣候）
+            const summerRatio = totalRain > 0 ? summerHalfRain / totalRain : 0;
+            const Pth = tAvg * 20 + (summerRatio >= 0.7 ? 280 : (summerRatio >= 0.3 ? 140 : 0));
+            const isWinterRainMed = (coldRain > warmRain * 1.8 && summerMinRain < 30 && totalRain >= 250);
+            if (!isWinterRainMed && totalRain < Pth) {
+                return tAvg >= 18 || tMin >= 10 ? "熱帶乾燥氣候" : "溫帶乾燥氣候";
             }
 
+            // 3. 副極地提前判斷（月均溫 > 10°C 少於 4 個月，修正雷克雅維克被誤判為暖溫帶）
+            if (monthsAbove10 < 4) return "副極地氣候";
+
+            // 4. 熱帶氣候（最冷月 ≥ 18°C）
             if (tMin >= 18) {
-                if (totalRain < 450) return "熱帶乾燥氣候";
-                if (totalRain >= 2000 && minRain >= 60) return "熱帶雨林氣候";
-                if (totalRain >= 1500) return "熱帶季風氣候";
-                return "熱帶莽原氣候";
-            } else if (tMin >= 0) {
-                // 冬雨型優先判讀（避免洛杉磯、雅典、聖地牙哥因年雨量 300-450mm 被誤判為乾燥）
-                if (coldRain > warmRain * 1.8 && totalRain >= 250) return "溫帶地中海型氣候";
-                if (totalRain < 450) return tMin >= 10 ? "熱帶乾燥氣候" : "溫帶乾燥氣候";
-                if (tMax < 22 && minRain >= 25 && (tMax - tMin) < 16) return "溫帶海洋性氣候";
-                if (tMax < 24 && warmRain > coldRain * 2.5) return "高地氣候";
-                if (totalRain >= 1200 && warmRain >= coldRain * 1.3) return "副熱帶季風氣候";
-                return "夏雨型暖溫帶氣候";
-            } else {
-                if (totalRain < 400) return "溫帶乾燥氣候";
-                if (monthsAbove10 < 4) return "副極地氣候";
-                if (warmRain > coldRain * 3) return "溫帶季風氣候";
-                return "溫帶大陸性氣候";
+                if (totalRain >= 2000 && minRain >= 55) return "熱帶雨林氣候";
+                if (region === 'non_monsoon_subtropical' && tMin < 22) return "夏雨型暖溫帶氣候";
+                if (region === 'monsoon_asia') return tMin >= 21 ? "熱帶季風氣候" : "副熱帶季風氣候";
+                if (region === 'non_monsoon') return "熱帶莽原氣候";
+                const amThreshold = 100 - totalRain / 25;
+                return (minRain >= amThreshold && totalRain >= 1500) ? "熱帶季風氣候" : "熱帶莽原氣候";
             }
+
+            // 5. 溫帶氣候（0°C ≤ 最冷月 < 18°C）
+            if (tMin >= 0) {
+                if (isWinterRainMed) return "溫帶地中海型氣候";
+                if (tMax < 22 && minRain >= 30 && (tMax - tMin) < 16) return "溫帶海洋性氣候";
+                if (region === 'monsoon_asia') return "副熱帶季風氣候";
+                if (region === 'non_monsoon' || region === 'non_monsoon_subtropical') return "夏雨型暖溫帶氣候";
+                return (totalRain >= 1200 && warmRain >= coldRain * 1.3) ? "副熱帶季風氣候" : "夏雨型暖溫帶氣候";
+            }
+
+            // 6. 冷溫帶／大陸性氣候（最冷月 < 0°C）
+            if (region === 'monsoon_asia') return "溫帶季風氣候";
+            if (region === 'non_monsoon') return "溫帶大陸性氣候";
+            return warmRain > coldRain * 3 ? "溫帶季風氣候" : "溫帶大陸性氣候";
         }
 
-        function processClimate(tArr, rArr, isInit = false, isManual = false, isHighland = false) {
-            const type = classifyClimateData(tArr, rArr, isHighland);
+        function processClimate(tArr, rArr, isInit = false, isManual = false, isHighland = false, region = null) {
+            const type = classifyClimateData(tArr, rArr, isHighland, region);
 
             if (!isInit && isManual) {
                 document.getElementById('climateResult').innerText = type;
@@ -2111,30 +2610,86 @@
                 showToast('請先在「探索城市」選擇一座城市再匯出報告書！', 'warning');
                 return;
             }
+            const textareas = document.querySelectorAll('.assignment-textarea');
+            const printBoxes = document.querySelectorAll('.assignment-print-answer');
+            const mapFrame = document.getElementById('reportMapFrame');
+            const mapCanvas = document.getElementById('portfolioMapCanvas');
+            const mapParkLabel = document.getElementById('reportMapParkLabel');
+            const hadMapFrame = mapFrame && !mapFrame.classList.contains('hidden');
+            const hadParkLabel = mapParkLabel && !mapParkLabel.classList.contains('hidden');
             try {
-                showToast('正在產生高解析 PDF 報告書，請稍候...', 'info');
+                showToast('正在擷取地圖並產生高解析 PDF 報告書，請稍候...', 'info');
+
+                // 切換成列印專用文字框，確保學生填寫的長文不被截斷、空白處顯示整齊手寫線
+                textareas.forEach((ta, idx) => {
+                    syncAssignmentAnswer(idx);
+                    ta.classList.add('hidden');
+                });
+                printBoxes.forEach(pb => pb.classList.remove('hidden'));
+
+                // 跨網域 Google 地圖 iframe 無法直接被 html2canvas 截圖，暫時切換為同視角高解析底圖快照
+                if (hadMapFrame && mapCanvas) {
+                    const snapshotMode = await renderMapSnapshotForPDF();
+                    mapFrame.classList.add('hidden');
+                    mapCanvas.classList.remove('hidden');
+                    if (snapshotMode === 'fallback' && hadParkLabel) {
+                        mapParkLabel.classList.add('hidden');
+                        mapParkLabel.classList.remove('flex');
+                    }
+                    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+                }
+
                 const { jsPDF } = window.jspdf;
                 const element = document.getElementById('portfolioReport');
                 const canvas = await html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
                 const pdf = new jsPDF('p', 'mm', 'a4');
                 const pageW = pdf.internal.pageSize.getWidth();
                 const pageH = pdf.internal.pageSize.getHeight();
-                const imgH = (canvas.height * pageW) / canvas.width;
+                const margin = 6;
+                const contentW = pageW - margin * 2;
+                const contentH = pageH - margin * 2;
+                const imgH = (canvas.height * contentW) / canvas.width;
 
-                if (imgH <= pageH) {
-                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, imgH);
+                if (imgH <= contentH) {
+                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', margin, margin, contentW, imgH);
                 } else {
-                    // 依比例縮放以完整容納於單頁 A4 學習單，方便學生列印繳交
-                    const scaleRatio = pageH / imgH;
-                    const fitW = pageW * scaleRatio;
-                    const offsetX = (pageW - fitW) / 2;
-                    pdf.addImage(canvas.toDataURL('image/png'), 'PNG', offsetX, 0, fitW, pageH);
+                    // 自動多頁分頁輸出，確保圖表、地圖對照與學生各題作答字跡清晰不壓縮
+                    let remainingH = imgH;
+                    let positionY = margin;
+                    const imgData = canvas.toDataURL('image/png');
+                    pdf.addImage(imgData, 'PNG', margin, positionY, contentW, imgH);
+                    remainingH -= contentH;
+
+                    while (remainingH > 2) {
+                        positionY -= contentH;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', margin, positionY, contentW, imgH);
+                        remainingH -= contentH;
+                    }
                 }
-                pdf.save(`${currentCity}_氣候探究報告書.pdf`);
-                showToast(`已成功下載「${currentCity}_氣候探究報告書.pdf」！`, 'success');
+
+                const cls = (document.getElementById('studentClassInput')?.value || '').trim();
+                const seat = (document.getElementById('studentSeatInput')?.value || '').trim();
+                const name = (document.getElementById('studentNameInput')?.value || '').trim();
+                const prefix = [cls, seat, name].filter(Boolean).join('_');
+                const filename = prefix ? `${prefix}_${currentCity}_氣候探究報告書.pdf` : `${currentCity}_氣候探究報告書.pdf`;
+
+                pdf.save(filename);
+                showToast(`已成功下載「${filename}」！`, 'success');
             } catch (e) {
                 console.error(e);
                 showToast('PDF 匯出失敗，請稍後再試。', 'error');
+            } finally {
+                textareas.forEach(ta => ta.classList.remove('hidden'));
+                printBoxes.forEach(pb => pb.classList.add('hidden'));
+                if (hadMapFrame && mapFrame && mapCanvas) {
+                    mapCanvas.classList.add('hidden');
+                    mapFrame.classList.remove('hidden');
+                }
+                if (hadParkLabel && mapParkLabel) {
+                    mapParkLabel.classList.remove('hidden');
+                    mapParkLabel.classList.add('flex');
+                }
             }
         }
 
@@ -2164,8 +2719,10 @@
 
             // 繪製空白初始圖表，不預設載入任何城市與判讀結果
             processClimate(Array(12).fill(0), Array(12).fill(0), true, false);
+            syncReportMapButtons();
 
             updateApiKeyStatus();
+            applyShareLinkUrls();
             setAppMode('builtin');
             loadHistory();
             document.getElementById('currentDate').innerText = new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' });
