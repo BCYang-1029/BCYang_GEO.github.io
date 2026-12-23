@@ -128,6 +128,26 @@
       transform-origin: center;
       animation: bottlePulse 1.8s ease-out infinite;
     }
+
+    /* Interactive landmark pin styling */
+    .landmark-pin {
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center bottom;
+    }
+    .landmark-pin:hover {
+      transform: scale(1.22);
+    }
+    @keyframes pinBeacon {
+      0% { transform: scale(1); opacity: 0.75; }
+      100% { transform: scale(2.3); opacity: 0; }
+    }
+    .pin-beacon {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pinBeacon 2.4s ease-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -197,6 +217,9 @@
             <button onclick="toggleLayer('gyres')" id="btn-layer-gyres" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center gap-1">
               <i class="fa-solid fa-rotate"></i><span>環流</span>
             </button>
+            <button onclick="toggleLayer('landmarks')" id="btn-layer-landmarks" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-amber-50 border-amber-300 text-amber-800 flex items-center gap-1" title="顯示／隱藏洋流命名地標">
+              <i class="fa-solid fa-location-dot"></i><span>地標</span>
+            </button>
             <button onclick="toggleLayer('anim')" id="btn-layer-anim" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-sky-50 border-sky-300 text-sky-800 flex items-center gap-1" title="暫停／播放動畫">
               <i class="fa-solid fa-play"></i>
             </button>
@@ -263,6 +286,9 @@
 
               <!-- Ocean Current Labels -->
               <g id="layer-labels"></g>
+
+              <!-- Named City / Landmark Pins (地理透視鏡) -->
+              <g id="layer-landmarks"></g>
 
               <!-- Drift Bottle Trail & Marker -->
               <g id="layer-drift"></g>
@@ -365,6 +391,13 @@
             <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">精選必考洋流快速導覽</h3>
             <div id="quick-current-list" class="grid grid-cols-2 gap-2"></div>
           </div>
+
+          <div class="pt-1 border-t border-slate-200/80">
+            <h3 class="text-xs font-bold text-amber-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-location"></i>地理透視鏡：洋流命名地標 (5)
+            </h3>
+            <div id="quick-landmark-list" class="flex flex-wrap gap-1.5"></div>
+          </div>
         </div>
 
         <!-- Selected Current Detail State -->
@@ -383,45 +416,50 @@
             </button>
           </div>
 
-          <div class="p-4 overflow-y-auto custom-scroll flex-1 flex flex-col gap-3.5">
-            <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4 flex-1">
+            <!-- Key Properties Grid -->
+            <div class="grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
               <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
-                <span class="text-[11px] font-bold text-slate-400 block">流向路徑</span>
-                <span id="detail-dir" class="text-xs sm:text-sm font-bold text-slate-800 block mt-0.5 leading-snug">—</span>
+                <div class="text-slate-500 font-bold text-[11px] mb-0.5"><i class="fa-solid fa-compass mr-1 text-sky-600"></i>流向特徵</div>
+                <div id="detail-dir" class="font-bold text-slate-900">—</div>
               </div>
               <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
-                <span class="text-[11px] font-bold text-slate-400 block">主要成因</span>
-                <span id="detail-driver" class="text-xs sm:text-sm font-bold text-slate-800 block mt-0.5 leading-snug">—</span>
+                <div class="text-slate-500 font-bold text-[11px] mb-0.5"><i class="fa-solid fa-wind mr-1 text-amber-500"></i>主要成因</div>
+                <div id="detail-driver" class="font-bold text-slate-900">—</div>
               </div>
             </div>
 
-            <div>
-              <h4 class="text-xs sm:text-sm font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-                <i class="fa-solid fa-circle-info text-sky-500"></i>洋流簡介
-              </h4>
-              <p id="detail-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+            <!-- Overview -->
+            <div class="space-y-1">
+              <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-info text-sky-600"></i>洋流簡介
+              </h3>
+              <p id="detail-desc" class="text-sm sm:text-[15px] text-slate-700 leading-relaxed">—</p>
             </div>
 
-            <div class="bg-amber-50/70 rounded-xl p-3.5 border border-amber-200/70">
-              <h4 class="text-xs sm:text-sm font-bold text-amber-900 mb-1 flex items-center gap-1.5">
-                <i class="fa-solid fa-cloud-sun-rain text-amber-600"></i>氣候影響
-              </h4>
-              <p id="detail-climate" class="text-sm text-amber-950/90 leading-relaxed"></p>
+            <!-- Climate Effect -->
+            <div class="bg-sky-50/70 rounded-xl p-3.5 border border-sky-200/70 space-y-1">
+              <h3 class="text-xs font-bold text-sky-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-cloud-sun-rain"></i>沿岸氣候影響
+              </h3>
+              <p id="detail-climate" class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">—</p>
             </div>
 
-            <div class="bg-teal-50/70 rounded-xl p-3.5 border border-teal-200/70">
-              <h4 class="text-xs sm:text-sm font-bold text-teal-900 mb-1 flex items-center gap-1.5">
-                <i class="fa-solid fa-fish text-teal-600"></i>生態、漁業與人文
-              </h4>
-              <p id="detail-ecology" class="text-sm text-teal-950/90 leading-relaxed"></p>
+            <!-- Ecology / Fisheries -->
+            <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200/70 space-y-1">
+              <h3 class="text-xs font-bold text-emerald-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-fish-fins"></i>漁場與海洋生態
+              </h3>
+              <p id="detail-ecology" class="text-sm sm:text-[15px] text-slate-800 leading-relaxed">—</p>
             </div>
 
-            <div class="flex flex-col sm:flex-row gap-2 pt-1">
-              <button onclick="launchDriftFromSelected()" class="flex-1 py-3 sm:py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-2">
-                <i class="fa-solid fa-bottle-water"></i><span>在此洋流投放漂流瓶</span>
+            <!-- Action Buttons -->
+            <div class="pt-1 flex flex-wrap gap-2">
+              <button onclick="launchDriftFromSelected()" class="flex-1 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-bottle-water"></i><span>從此洋流投放漂流瓶</span>
               </button>
-              <button onclick="scrollToMap()" class="lg:hidden py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition-all flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-arrow-up"></i><span>回到地圖</span>
+              <button onclick="scrollToMap()" class="lg:hidden px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all flex items-center gap-1">
+                <i class="fa-solid fa-arrow-up"></i><span>回地圖</span>
               </button>
             </div>
           </div>
@@ -430,162 +468,221 @@
 
       <!-- ==================== PANEL 2: DRIFT BOTTLE SIMULATOR ==================== -->
       <div id="panel-drift" class="hidden bg-white rounded-2xl shadow-md border border-slate-200/80 overflow-hidden flex flex-col">
-        <div class="p-4 bg-gradient-to-r from-sky-700 to-cyan-600 text-white">
-          <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
-            <i class="fa-solid fa-bottle-water"></i>物理漂流瓶模擬器
-          </h2>
-          <p class="text-xs text-sky-100 mt-0.5">選擇經典起點，或直接點擊地圖任意海面投放！</p>
+        <div class="p-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-black flex items-center gap-2">
+              <i class="fa-solid fa-bottle-water"></i><span>物理漂流瓶模擬器</span>
+            </h2>
+            <p class="text-xs text-amber-50/90 mt-0.5">點擊地圖任意海域或選擇經典起點投放</p>
+          </div>
+          <button onclick="clearDriftBottle()" class="px-2.5 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold transition-all">
+            清除
+          </button>
         </div>
 
-        <div class="p-4 flex flex-col gap-3.5">
-          <!-- Preset Launch Points -->
-          <div>
-            <span class="text-xs font-bold text-slate-500 block mb-2">經典投放起點：</span>
-            <div id="drift-presets" class="grid grid-cols-2 gap-2"></div>
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Telemetry Dashboard -->
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5">目前搭乘洋流</div>
+              <div id="drift-current-name" class="text-sm font-black text-sky-700 truncate">尚未投放</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5">目前經緯度</div>
+              <div id="drift-coords" class="text-sm font-bold text-slate-800">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5">流速 ／ 海表溫度</div>
+              <div id="drift-env" class="text-sm font-bold text-slate-800">—</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div class="text-slate-500 font-semibold mb-0.5">累積天數 ／ 航程</div>
+              <div id="drift-progress" class="text-sm font-bold text-slate-800">0 天 ／ 0 km</div>
+            </div>
           </div>
 
           <!-- Playback & Speed Controls -->
-          <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2 bg-slate-100 p-2 rounded-xl">
+            <button id="btn-drift-pause" onclick="toggleDriftPause()" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-bold shadow-sm hover:bg-slate-50 flex items-center gap-1.5">
+              <i class="fa-solid fa-pause"></i><span>暫停</span>
+            </button>
             <div class="flex items-center gap-1">
-              <button onclick="toggleDriftPause()" id="btn-drift-pause" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition-all flex items-center gap-1">
-                <i class="fa-solid fa-pause"></i><span>暫停</span>
-              </button>
-              <button onclick="clearDriftBottle()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100 transition-all">
-                清除
-              </button>
-            </div>
-            <div class="flex items-center gap-1">
+              <span class="text-[11px] font-bold text-slate-500 mr-1">倍速：</span>
               <button onclick="setDriftSpeed(1)" data-speed="1" class="drift-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">1x</button>
               <button onclick="setDriftSpeed(2.5)" data-speed="2.5" class="drift-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">2.5x</button>
               <button onclick="setDriftSpeed(5)" data-speed="5" class="drift-speed-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">5x</button>
             </div>
           </div>
 
-          <!-- Live Telemetry Dashboard -->
-          <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="bg-slate-900 text-white rounded-xl p-2.5">
-              <span class="text-[11px] text-slate-400 block">目前搭乘洋流</span>
-              <span id="drift-current-name" class="text-xs sm:text-sm font-bold text-sky-300 block mt-0.5 truncate">尚未投放</span>
-            </div>
-            <div class="bg-slate-900 text-white rounded-xl p-2.5">
-              <span class="text-[11px] text-slate-400 block">所在經緯度</span>
-              <span id="drift-coords" class="text-xs sm:text-sm font-bold text-emerald-300 block mt-0.5">—</span>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-              <span class="text-[11px] text-slate-500 block">流速 ／ 海溫</span>
-              <span id="drift-env" class="text-xs sm:text-sm font-bold text-slate-800 block mt-0.5">—</span>
-            </div>
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-              <span class="text-[11px] text-slate-500 block">航行天數 ／ 距離</span>
-              <span id="drift-progress" class="text-xs sm:text-sm font-bold text-slate-800 block mt-0.5">0 天 ／ 0 km</span>
-            </div>
+          <!-- Dynamic Explanation -->
+          <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 text-xs sm:text-sm text-amber-950 leading-relaxed">
+            <span class="font-bold text-amber-800"><i class="fa-solid fa-compass mr-1"></i>航行觀察：</span>
+            <span id="drift-explanation">點擊下方經典起點，或直接輕觸／點擊地圖任一海域投放漂流瓶！</span>
           </div>
 
-          <!-- Science Explanation -->
-          <div class="bg-sky-50 rounded-xl p-3.5 border border-sky-100">
-            <h4 class="text-xs sm:text-sm font-bold text-sky-900 mb-1 flex items-center gap-1.5">
-              <i class="fa-solid fa-flask text-sky-600"></i>流場物理與航線解析
-            </h4>
-            <p id="drift-explanation" class="text-sm text-slate-700 leading-relaxed">
-              此模擬器採用二階 Runge-Kutta（RK2）速度場積分與真實海岸線防穿牆運算，漂流瓶會順著海流自然轉向並沿大陸邊緣偏折。
-            </p>
+          <!-- Preset Launch Points -->
+          <div>
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">經典航線起點</h3>
+            <div id="drift-presets" class="grid grid-cols-2 gap-2"></div>
           </div>
         </div>
       </div>
 
-      <!-- ==================== PANEL 3: QUIZ MODE ==================== -->
+      <!-- ==================== PANEL 3: INTERACTIVE QUIZ ==================== -->
       <div id="panel-quiz" class="hidden bg-white rounded-2xl shadow-md border border-slate-200/80 overflow-hidden flex flex-col">
-        <div class="p-4 bg-gradient-to-r from-indigo-700 to-violet-600 text-white flex items-center justify-between">
+        <div class="p-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
           <div>
-            <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
-              <i class="fa-solid fa-graduation-cap"></i>洋流互動測驗
+            <h2 class="text-base sm:text-lg font-black flex items-center gap-2">
+              <i class="fa-solid fa-graduation-cap"></i><span>洋流互動測驗</span>
             </h2>
-            <p class="text-xs text-indigo-100 mt-0.5">包含地圖指認題與核心觀念題</p>
+            <p class="text-xs text-indigo-100 mt-0.5">地圖指認題 × 觀念選擇題（共 8 題）</p>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] text-indigo-200 block">目前得分</span>
-            <span id="quiz-score-badge" class="text-lg font-black">0 / 0</span>
-          </div>
+          <span id="quiz-score-badge" class="px-3 py-1 rounded-full bg-white/20 text-xs font-black">0 / 8</span>
         </div>
 
-        <div class="p-4 flex flex-col gap-3.5">
-          <!-- Quiz Start / Summary Screen -->
-          <div id="quiz-start-view" class="text-center py-4 space-y-4">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl">
-              <i class="fa-solid fa-trophy"></i>
-            </div>
-            <div>
-              <h3 id="quiz-start-title" class="text-base font-bold text-slate-900">準備好接受挑戰了嗎？</h3>
-              <p id="quiz-start-desc" class="text-sm text-slate-600 mt-1">共 8 題精選測驗（測驗期間會自動隱藏地圖上的洋流名稱）。</p>
-            </div>
-            <button onclick="startQuiz()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all">
-              開始測驗挑戰
-            </button>
+        <!-- Quiz Start / Summary View -->
+        <div id="quiz-start-view" class="p-5 text-center space-y-4">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 id="quiz-start-title" class="text-lg font-black text-slate-900">準備好接受洋流挑戰了嗎？</h3>
+            <p id="quiz-start-desc" class="text-sm text-slate-600 leading-relaxed">
+              測驗開始後會自動隱藏地圖上的洋流名稱與地標，考驗你對全球洋流位置、漁場與氣候效應的熟悉度！
+            </p>
+          </div>
+          <button onclick="startQuiz()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all">
+            <i class="fa-solid fa-play mr-1.5"></i>開始測驗
+          </button>
+        </div>
+
+        <!-- Quiz Active Question View -->
+        <div id="quiz-active-view" class="hidden p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span id="quiz-q-counter" class="text-slate-500">第 1 / 8 題</span>
+            <span id="quiz-q-type" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">地圖指認題</span>
           </div>
 
-          <!-- Active Question View -->
-          <div id="quiz-active-view" class="hidden flex flex-col gap-3">
-            <div class="flex items-center justify-between text-xs font-bold text-slate-500">
-              <span id="quiz-q-counter">第 1 / 8 題</span>
-              <span id="quiz-q-type" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">地圖指認</span>
-            </div>
+          <p id="quiz-q-text" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">—</p>
 
-            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
-              <p id="quiz-q-text" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed"></p>
-            </div>
+          <div id="quiz-options" class="space-y-2"></div>
 
-            <!-- Options container (for multiple choice) or instruction (for map click) -->
-            <div id="quiz-options" class="flex flex-col gap-2"></div>
-
-            <!-- Instant Feedback -->
-            <div id="quiz-feedback" class="hidden rounded-xl p-3.5 border text-sm leading-relaxed">
-              <div id="quiz-feedback-title" class="font-bold mb-1 flex items-center gap-1.5"></div>
-              <p id="quiz-feedback-desc"></p>
-            </div>
-
-            <button id="btn-quiz-next" onclick="nextQuizQuestion()" class="hidden w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-all">
-              下一題 <i class="fa-solid fa-arrow-right ml-1"></i>
-            </button>
+          <div id="quiz-feedback" class="hidden rounded-xl p-3.5 border text-sm leading-relaxed">
+            <div id="quiz-feedback-title" class="font-black mb-1"></div>
+            <div id="quiz-feedback-desc" class="text-xs sm:text-sm"></div>
           </div>
+
+          <button id="btn-quiz-next" onclick="nextQuizQuestion()" class="hidden w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-all">
+            下一題 →
+          </button>
         </div>
       </div>
 
     </aside>
   </main>
 
-  <!-- ==================== STUDY NOTES MODAL ==================== -->
-  <div id="notes-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closeNotesModal()">
+  <!-- ==================== CORE NOTES MODAL ==================== -->
+  <div id="notes-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closeNotesModal()">
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-gradient-to-r from-slate-900 to-sky-900 text-white flex items-center justify-between">
-        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
-          <i class="fa-solid fa-book-open text-amber-300"></i>全球表層洋流核心觀念筆記
+        <h2 class="text-base sm:text-lg font-black flex items-center gap-2">
+          <i class="fa-solid fa-book-open text-amber-300"></i><span>全球表層洋流・核心觀念筆記</span>
         </h2>
-        <button onclick="closeNotesModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center">
+        <button onclick="closeNotesModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-sm text-slate-700 leading-relaxed">
-        <div class="bg-sky-50 rounded-xl p-4 border border-sky-100">
-          <h3 class="font-bold text-sky-900 mb-1.5">1. 暖流、涼流、寒流的判別口訣</h3>
-          <ul class="space-y-1 list-disc list-inside">
-            <li><strong class="text-red-600">暖流：</strong>由<strong>低緯度流向高緯度</strong>（或赤道附近流動），水溫高於流經海域，帶來增溫增濕效果。</li>
-            <li><strong class="text-emerald-600">涼流：</strong>副熱帶大洋<strong>東側（大陸西岸）</strong>由較高緯流向低緯，水溫較周圍低，使沿岸降溫減濕，容易形成<strong>熱帶海岸沙漠</strong>（如阿他加馬、納米比、加州、西澳沙漠）。</li>
-            <li><strong class="text-blue-600">寒流：</strong>源自<strong>高緯度極地海域</strong>（如親潮、拉布拉多寒流、福克蘭寒流、西風漂流），水溫極低且富含營養鹽。</li>
-          </ul>
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-sm text-slate-700 leading-relaxed">
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+          <h3 class="font-black text-slate-900 text-base">1. 暖流・涼流・寒流判別口訣</h3>
+          <p>• <span class="text-red-600 font-bold">暖流</span>：由<strong>低緯度流向高緯度</strong>（或赤道附近西流），水溫高於流經海域，帶來<strong>增溫增濕</strong>效應。</p>
+          <p>• <span class="text-emerald-600 font-bold">涼流</span>：位於<strong>副熱帶大陸西岸</strong>，由中緯度流向低緯度，具<strong>降溫減濕</strong>效應，常形成沿岸沙漠（如秘魯、加利福尼亞、加那利、本吉拉、西澳涼流）。</p>
+          <p>• <span class="text-blue-600 font-bold">寒流</span>：源自<strong>高緯度極地</strong>的冰冷海水（如親潮、拉布拉多寒流、福克蘭寒流、西風漂流），冬季常伴隨海冰與濃霧。</p>
         </div>
-        <div class="bg-amber-50 rounded-xl p-4 border border-amber-100">
-          <h3 class="font-bold text-amber-900 mb-1.5">2. 世界四大漁場與洋流關係</h3>
-          <ul class="space-y-1 list-disc list-inside">
-            <li><strong>北海道漁場：</strong>黑潮（暖）× 親潮（寒）交會。</li>
-            <li><strong>紐芬蘭漁場：</strong>墨西哥灣流（暖）× 拉布拉多寒流（寒）交會。</li>
-            <li><strong>北海漁場：</strong>北大西洋暖流 × 北極冷海水交會。</li>
-            <li><strong>秘魯漁場：</strong>東南信風離岸風造成深層冷海水<strong>湧升流</strong>（秘魯涼流），帶來豐富營養鹽。</li>
-          </ul>
+
+        <div class="bg-sky-50/70 rounded-xl p-4 border border-sky-200 space-y-2">
+          <h3 class="font-black text-sky-950 text-base">2. 世界四大漁場成因對照</h3>
+          <p>• <strong>北海道漁場</strong>：黑潮（暖）× 親潮（寒）交會。</p>
+          <p>• <strong>紐芬蘭漁場</strong>：墨西哥灣流（暖）× 拉布拉多寒流（寒）交會。</p>
+          <p>• <strong>北海漁場</strong>：北大西洋暖流 × 北極冷海水交會。</p>
+          <p>• <strong>秘魯漁場</strong>：東南信風離岸吹拂引發<strong>深層冷海水湧升流</strong>（秘魯涼流），帶來豐富營養鹽。</p>
         </div>
-        <div class="bg-emerald-50 rounded-xl p-4 border border-emerald-100">
-          <h3 class="font-bold text-emerald-900 mb-1.5">3. 驅動力量：行星風系與科氏力</h3>
-          <p>赤道兩側受<strong>信風（東風）</strong>吹拂形成由東向西的南北赤道洋流；中緯度受<strong>西風</strong>吹拂形成由西向東的北太平洋暖流、北大西洋暖流與南半球的西風漂流；再加上<strong>科氏力（北右南左）</strong>與大陸阻擋，構成北順南逆的副熱帶大環流。</p>
+
+        <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200 space-y-1.5">
+          <h3 class="font-black text-amber-950 text-base">3. 環流方向與北印度洋特例</h3>
+          <p>• 副熱帶大洋環流：<strong>北順南逆</strong>（北半球順時針，南半球逆時針）。</p>
+          <p>• <strong>北印度洋季風洋流</strong>：唯一隨季節反轉流向的大洋，冬季受東北季風吹拂呈<strong>逆時針</strong>，夏季受西南季風吹拂反轉為<strong>順時針</strong>。</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LANDMARK "地理透視鏡" MODAL ==================== -->
+  <div id="landmark-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" onclick="if(event.target === this) closeLandmarkModal()">
+    <div class="bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700/90 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-slate-950 via-slate-900 to-sky-950 border-b border-slate-700/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-slate-900 text-[11px] sm:text-xs font-black tracking-wider border-2 border-slate-400 shadow-sm shrink-0">
+            地理透視鏡
+          </span>
+          <div class="min-w-0">
+            <h2 id="lm-title" class="text-base sm:text-xl font-black tracking-wide truncate">—</h2>
+            <p id="lm-en" class="text-[11px] sm:text-xs text-sky-300/90 font-medium truncate">—</p>
+          </div>
+        </div>
+        <button onclick="closeLandmarkModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors shrink-0" title="關閉視窗">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Coordinates & Region Strip -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-location-crosshairs"></i>
+            <span id="lm-coords">—</span>
+          </span>
+          <span id="lm-region" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold">—</span>
+          <span id="lm-current-tag" class="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 font-bold">—</span>
+        </div>
+
+        <!-- Visual Banner + Core Description -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+          <div id="lm-illustration" class="sm:col-span-6 rounded-xl overflow-hidden border border-slate-700/80 bg-slate-800 shadow-inner aspect-[16/10] flex items-center justify-center"></div>
+          <div class="sm:col-span-6 space-y-2.5">
+            <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-map-pin"></i>地理位置與特色
+            </h3>
+            <p id="lm-summary" class="text-sm sm:text-[15px] text-slate-100 leading-relaxed font-medium"></p>
+            <p id="lm-caption" class="text-xs text-slate-400 italic"></p>
+          </div>
+        </div>
+
+        <!-- Ocean Current & Climate Connection -->
+        <div class="bg-slate-800/80 rounded-xl p-3.5 sm:p-4 border border-slate-700/80 space-y-1.5">
+          <h4 class="text-xs sm:text-sm font-bold text-sky-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-water"></i>與洋流及氣候的關聯
+          </h4>
+          <p id="lm-ocean-note" class="text-sm text-slate-200 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Footer Navigation & Jump to Current -->
+      <div class="px-4 sm:px-5 py-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="stepLandmark(-1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center gap-1">
+            <i class="fa-solid fa-chevron-left"></i><span>上一個</span>
+          </button>
+          <span id="lm-pager" class="text-xs text-slate-400 font-bold px-1.5">1 / 5</span>
+          <button onclick="stepLandmark(1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center gap-1">
+            <span>下一個</span><i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+        <button id="lm-jump-btn" onclick="jumpToLandmarkCurrent()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-black shadow transition-all flex items-center gap-1.5">
+          <i class="fa-solid fa-compass"></i><span id="lm-jump-label">查看對應洋流</span>
+        </button>
       </div>
     </div>
   </div>
@@ -593,24 +690,27 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script>
     // =========================================================================
-    // 1. MAP PROJECTION & CONSTANTS (Matched to Textbook Fig 7-7, Center 100°E)
+    // 1. MAP PROJECTION CONSTANTS & HELPERS (Aligned with D3 Equirectangular)
     // =========================================================================
     const SVG_W = 1000;
     const SVG_H = 540;
-    const CENTER_LON = 100; // 100°E at center -> Seam at 80°W (-80)
+    const CENTER_LON = 100; // Centered on Eurasia / Pacific like Textbook Fig. 7-7
 
     function proj(lon, lat) {
-      let relLon = ((lon + 80) % 360 + 360) % 360;
-      const x = (relLon / 360) * SVG_W;
-      const y = 270 - (lat / 90) * 250;
+      let dLon = lon - CENTER_LON;
+      while (dLon > 180) dLon -= 360;
+      while (dLon < -180) dLon += 360;
+      const x = (SVG_W / 2) + (dLon / 360) * SVG_W;
+      const y = (SVG_H / 2) - (lat / 360) * SVG_W;
       return [x, y];
     }
 
     function unproj(x, y) {
-      let lon = (x / SVG_W) * 360 - 80;
-      if (lon > 180) lon -= 360;
-      const lat = ((270 - y) / 250) * 90;
-      return [lon, lat];
+      let lon = CENTER_LON + ((x - SVG_W / 2) / SVG_W) * 360;
+      while (lon > 180) lon -= 360;
+      while (lon < -180) lon += 360;
+      const lat = ((SVG_H / 2 - y) / SVG_W) * 360;
+      return [lon, Math.max(-90, Math.min(90, lat))];
     }
 
     function formatLatLon(lon, lat) {
@@ -620,9 +720,9 @@
     }
 
     const TYPE_META = {
-      warm: { label: '暖流', color: '#ef4444', headerBg: 'from-red-600 to-rose-500', marker: 'url(#arrow-warm)' },
-      cool: { label: '涼流', color: '#10b981', headerBg: 'from-emerald-600 to-teal-500', marker: 'url(#arrow-cool)' },
-      cold: { label: '寒流', color: '#3b82f6', headerBg: 'from-blue-600 to-sky-500', marker: 'url(#arrow-cold)' }
+      warm: { label: '暖流', color: '#ef4444', marker: 'url(#arrow-warm)', headerBg: 'from-red-600 to-rose-500' },
+      cool: { label: '涼流', color: '#10b981', marker: 'url(#arrow-cool)', headerBg: 'from-emerald-600 to-teal-500' },
+      cold: { label: '寒流', color: '#3b82f6', marker: 'url(#arrow-cold)', headerBg: 'from-blue-600 to-indigo-600' }
     };
 
     const OCEAN_LABELS = {
@@ -633,282 +733,488 @@
     };
 
     // =========================================================================
-    // 2. COMPLETE 26 OCEAN CURRENTS DATASET (Aligned with Fig 7-7)
-    //    Note: No coordinate path crosses lon = -80 to avoid SVG wrap jumps
+    // 2. 26 GLOBAL SURFACE OCEAN CURRENTS (Matching Textbook Fig. 7-7)
     // =========================================================================
     const CURRENTS = [
       // --- PACIFIC OCEAN ---
       {
         id: 'kuroshio', name: '黑潮', shortName: '黑潮', en: 'Kuroshio Current',
-        type: 'warm', ocean: 'pacific', speed: 1.5,
-        dir: '菲律賓東側 → 台灣東岸 → 日本東岸', driver: '北赤道洋流受陸地阻擋北轉與科氏力',
-        desc: '世界第二大暖流，因海水清澈深藍近黑而得名，終年流經台灣東部外海，寬度約 100 公里。',
-        climate: '為台灣東部、琉球與日本南部帶來溫暖潮濕水氣，冬季使日本沿岸氣溫顯著高於同緯度歐亞內陸。',
-        ecology: '帶來迴游性魚類（如黑鮪魚、旗魚、鬼頭刀），並於日本東北與親潮交會形成著名的「北海道漁場」。',
-        coords: [[124, 15], [122.5, 22], [124.5, 27], [132, 32], [142, 36]],
-        labelPos: [128, 25], featured: true
+        type: 'warm', ocean: 'pacific', speed: 1.45, featured: true,
+        coords: [[124, 15], [122.5, 22], [125, 27], [134, 33], [144, 37]],
+        labelPos: [130, 29],
+        dir: '由南向東北流動', driver: '北赤道洋流遇菲律賓與台灣東岸北轉',
+        desc: '世界第二大暖流，海水清澈呈深藍色（故稱黑潮），終年穩定流經台灣東岸與日本南部外海。',
+        climate: '帶來大量熱量與水氣，使台灣東部、沖繩與日本太平洋側冬季較同緯度溫暖濕潤。',
+        ecology: '帶來洄游性魚類（如黑鮪魚、旗魚、飛魚），並在日本東方與親潮交會形成世界級「北海道漁場」。'
       },
       {
-        id: 'oyashio', name: '親潮', shortName: '親潮', en: 'Oyashio Current',
-        type: 'cold', ocean: 'pacific', speed: 0.9,
-        dir: '白令海、千島群島 → 日本北海道東岸', driver: '極地東風與副極地環流',
-        desc: '又稱千島寒流，源自高緯度白令海與鄂霍次克海的冰冷海水，富含溶解氧與營養鹽。',
-        climate: '使千島群島與北海道東部夏季涼爽且多海霧，冬季沿海容易結冰。',
-        ecology: '浮游生物極為豐富，與黑潮在北海道外海交會形成世界級「北海道漁場」。',
-        coords: [[164, 54], [156, 48], [149, 43], [143, 39]],
-        labelPos: [158, 49], featured: true
+        id: 'oyashio', name: '親潮（千島寒流）', shortName: '親潮', en: 'Oyashio Current',
+        type: 'cold', ocean: 'pacific', speed: 0.95, featured: true,
+        coords: [[164, 56], [156, 49], [148, 43], [143, 39]],
+        labelPos: [155, 50],
+        dir: '由東北向西南南下', driver: '極地東風與高緯度冷海水南流',
+        desc: '源自白令海與鄂霍次克海的冰冷海流，流經千島群島與北海道東岸南下。',
+        climate: '使北海道東部與庫頁島氣溫偏低，夏季與暖濕空氣接觸易生濃霧。',
+        ecology: '富含極高濃度的硝酸鹽與磷酸鹽等營養鹽（日語「親潮」意為養育魚群之母潮），與黑潮交會造就北海道漁場。'
       },
       {
         id: 'north_pacific', name: '北太平洋暖流', shortName: '北太平洋暖流', en: 'North Pacific Current',
-        type: 'warm', ocean: 'pacific', speed: 0.85,
-        dir: '日本東方海域 → 橫越北太平洋向東流', driver: '中緯度盛行西風吹送',
-        desc: '黑潮與親潮交會後受中緯度西風驅動向東橫越北太平洋的寬廣漂流。',
-        climate: '將中緯度海洋暖濕熱量向東輸送至北美洲西岸，調節溫帶海洋性氣候。',
-        ecology: '為北太平洋鮭魚與鯨類的重要跨洋遷徙通道，也是北太平洋垃圾帶的北側邊界。',
-        coords: [[148, 38], [170, 41], [-165, 42], [-142, 42]],
-        labelPos: [176, 45], featured: false
+        type: 'warm', ocean: 'pacific', speed: 0.85, featured: false,
+        coords: [[148, 39], [170, 41], [-165, 42], [-140, 42]],
+        labelPos: [176, 44],
+        dir: '由西向東橫越北太平洋', driver: '北半球盛行西風吹拂',
+        desc: '黑潮與親潮交會後受盛行西風推動向東流動，橫跨整個中緯度北太平洋，抵達北美西岸後分流為阿拉斯加暖流與加利福尼亞涼流。',
+        climate: '將中低緯度海洋熱量輸送往北美洲西岸，調節高緯度海岸氣候。',
+        ecology: '為北太平洋副熱帶環流北緣，也是海洋漂浮物匯聚成「太平洋垃圾帶」的重要通道。'
       },
       {
         id: 'alaska', name: '阿拉斯加暖流', shortName: '阿拉斯加暖流', en: 'Alaska Current',
-        type: 'warm', ocean: 'pacific', speed: 0.75,
-        dir: '北太平洋暖流北分支 → 阿拉斯加灣逆時針流動', driver: '北太平洋暖流遇北美陸地分流',
-        desc: '北太平洋暖流抵達北美洲西岸後向北分支，沿阿拉斯加灣海岸流動的暖流。',
-        climate: '使阿拉斯加南部沿海（如安克拉治周邊）冬季不致全面封凍，降水豐沛。',
-        ecology: '溫潤海流與冰川融水交織，孕育豐富的阿拉斯加鮭魚與帝王蟹資源。',
-        coords: [[-136, 48], [-138, 55], [-148, 59], [-160, 56]],
-        labelPos: [-144, 62], featured: false
+        type: 'warm', ocean: 'pacific', speed: 0.75, featured: false,
+        coords: [[-136, 48], [-140, 56], [-152, 58], [-166, 54]],
+        labelPos: [-146, 59],
+        dir: '沿阿拉斯加灣逆時針北上西折', driver: '北太平洋暖流遇北美西岸北轉',
+        desc: '北太平洋暖流撞擊北美洲西岸後向北分支形成，沿加拿大卑詩省與阿拉斯加南岸流動。',
+        climate: '使阿拉斯加南部沿岸與溫哥華一帶冬季相對溫和多雨，許多港口終年不凍。',
+        ecology: '溫暖濕潤的沿岸環境孕育豐富的太平洋鮭魚與帝王蟹資源。'
       },
       {
         id: 'california', name: '加利福尼亞涼流', shortName: '加利福尼亞涼流', en: 'California Current',
-        type: 'cool', ocean: 'pacific', speed: 0.75,
-        dir: '美國西岸 → 墨西哥下加利福尼亞外海向南', driver: '北太平洋暖流南分支與副熱帶高壓順時針風系',
-        desc: '沿北美洲西岸由北向南流動的涼流，屬北太平洋副熱帶環流東側分支。',
-        climate: '降溫減濕，使美國加州夏季涼爽少雨、舊金山夏季常起平流霧，南段沿岸形成索諾蘭與下加州沙漠。',
-        ecology: '離岸風引發沿岸湧升流，帶來豐富浮游生物、沙丁魚與大型海藻林生態。',
-        coords: [[-128, 42], [-125, 34], [-119, 26], [-113, 19]],
-        labelPos: [-114, 32], featured: true
+        type: 'cool', ocean: 'pacific', speed: 0.8, featured: true,
+        coords: [[-128, 43], [-124, 34], [-118, 25], [-112, 18]],
+        labelPos: [-126, 32],
+        dir: '沿北美西岸由北向南流動', driver: '北太平洋暖流南分＋副熱帶環流東界',
+        desc: '北太平洋副熱帶環流的東界海流，將較冷的中緯度海水沿美國加州與墨西哥下加州西岸帶往南方。',
+        climate: '降溫減濕效果顯著，使舊金山夏季多平流霧、氣候涼爽，並助長墨西哥西北部沙漠氣候。',
+        ecology: '離岸風引發沿岸湧升流，支撐沙丁魚、海獅與藍鯨等豐富生態。'
       },
       {
         id: 'n_eq_pac', name: '北赤道洋流（太平洋）', shortName: '北赤道洋流', en: 'North Equatorial Current (Pacific)',
-        type: 'warm', ocean: 'pacific', speed: 0.95,
-        dir: '中美洲西岸 → 橫越太平洋向西至菲律賓', driver: '東北信風吹送',
-        desc: '位於北緯 10°–20° 間，受穩定東北信風吹拂由東向西橫越太平洋的強勁暖流。',
-        climate: '將大量熱帶暖海水堆積於西太平洋暖池，是颱風生成與東亞季風的重要熱源。',
-        ecology: '抵達菲律賓東方後分流，向北成為黑潮，向南併入赤道逆流。',
-        coords: [[-110, 14], [-140, 13], [175, 13], [134, 13]],
-        labelPos: [-175, 17], featured: false
+        type: 'warm', ocean: 'pacific', speed: 1.05, featured: false,
+        coords: [[-110, 14], [-145, 13], [-178, 12], [150, 12], [128, 13]],
+        labelPos: [168, 15],
+        dir: '由東向西橫越太平洋', driver: '東北信風長期吹拂',
+        desc: '在東北信風推動下，沿北緯 10°～20° 由美洲西岸一路向西流動至菲律賓外海，為黑潮的主要源頭。',
+        climate: '長期日照使海水溫度極高，將巨量暖水堆積於西太平洋暖池，提供颱風生成能量。',
+        ecology: '西太平洋暖池孕育全球物種最豐富的珊瑚礁三角洲生態系。'
       },
       {
-        id: 'eq_counter_pac', name: '赤道逆流（太平洋）', shortName: '赤道逆流', en: 'Equatorial Counter Current (Pacific)',
-        type: 'warm', ocean: 'pacific', speed: 0.8,
-        dir: '西太平洋 → 沿赤道北側向東補償回流', driver: '西太平洋海水堆積產生海面坡度補償',
-        desc: '夾在南北赤道洋流之間、位處赤道無風帶內由西向東流動的補償暖流。',
-        climate: '聖嬰現象發生時，赤道逆流顯著增強，將大量暖水推向東太平洋引發氣候異常。',
-        ecology: '將西太平洋暖水與熱帶物種向東輸送至中、東太平洋海域。',
-        coords: [[136, 5], [168, 5.5], [-155, 5.5], [-108, 5.5]],
-        labelPos: [-168, 8], featured: false
+        id: 'eq_counter_pac', name: '赤道逆流（太平洋）', shortName: '赤道逆流', en: 'Equatorial Counter Current',
+        type: 'warm', ocean: 'pacific', speed: 0.9, featured: false,
+        coords: [[134, 5], [165, 5], [-160, 5], [-120, 5], [-92, 6]],
+        labelPos: [-168, 3],
+        dir: '由西向東回流', driver: '赤道無風帶補償流（西高東低海面坡度）',
+        desc: '位於南北赤道洋流之間的赤道無風帶內，因西太平洋海水堆積較高，順著重力坡度向東補償回流。',
+        climate: '聖嬰現象發生時赤道逆流會明顯增強，將暖水大量送往東太平洋引發全球氣候異常。',
+        ecology: '調節東西太平洋熱量平衡，影響熱帶鮪魚的東西向遷徙分布。'
       },
       {
         id: 's_eq_pac', name: '南赤道洋流（太平洋）', shortName: '南赤道洋流', en: 'South Equatorial Current (Pacific)',
-        type: 'warm', ocean: 'pacific', speed: 1.0,
-        dir: '秘魯外海 → 橫越太平洋向西至澳洲東北', driver: '東南信風吹送',
-        desc: '位於赤道至南緯 15° 間，受東南信風驅動向西流動的龐大赤道暖流。',
-        climate: '帶動西太平洋高海溫與充沛對流降雨，維持正常年（非聖嬰年）的沃克環流。',
-        ecology: '向西流經波里尼西亞群島後南轉形成東澳暖流。',
-        coords: [[-95, -4], [-135, -5], [178, -6], [154, -9]],
-        labelPos: [-165, -9], featured: false
+        type: 'warm', ocean: 'pacific', speed: 1.05, featured: false,
+        coords: [[-96, -5], [-135, -6], [-175, -7], [158, -11]],
+        labelPos: [-160, -10],
+        dir: '由東向西橫越太平洋', driver: '東南信風長期吹拂',
+        desc: '受東南信風推動，自南美洲秘魯外海向西橫越整個南太平洋，抵達澳洲東北方後轉向南流形成東澳暖流。',
+        climate: '將熱帶暖水送往大洋洲與印尼，使澳洲東北岸與新幾內亞高溫多雨。',
+        ecology: '為南太平洋島嶼珊瑚礁群與熱帶迴游魚類提供溫暖水域。'
       },
       {
         id: 'east_australia', name: '東澳暖流', shortName: '東澳暖流', en: 'East Australian Current',
-        type: 'warm', ocean: 'pacific', speed: 1.15,
-        dir: '珊瑚海 → 沿澳洲東岸向南流至塔斯曼海', driver: '南赤道洋流受澳洲大陸阻擋南轉',
-        desc: '澳洲周邊最強勁的暖流（動畫《海底總動員》中的海龜洋流高速公路原型）。',
-        climate: '為澳洲東岸（布里斯本、雪梨）帶來溫暖濕潤的海洋氣息與充沛降雨。',
-        ecology: '維持世界最大珊瑚礁群「大堡礁」所需的溫暖潔淨海水。',
-        coords: [[154, -17], [156, -26], [154, -35], [160, -42]],
-        labelPos: [164, -31], featured: false
+        type: 'warm', ocean: 'pacific', speed: 1.1, featured: false,
+        coords: [[154, -17], [156, -26], [153, -35], [156, -42]],
+        labelPos: [161, -30],
+        dir: '沿澳洲東岸由北向南流動', driver: '南赤道洋流遇澳洲東岸南轉',
+        desc: '南太平洋副熱帶環流的西界強流，沿澳洲東岸（大堡礁、雪梨外海）向南流至塔斯曼海。',
+        climate: '為澳洲東部帶來充沛水氣與溫暖氣溫，孕育東岸溫潤森林與宜居帶。',
+        ecology: '將熱帶魚群與海龜（正是電影《海底總動員》中的海龜高速洋流！）帶往南方海域。'
       },
       {
-        id: 'peru', name: '秘魯涼流', shortName: '秘魯涼流', en: 'Peru (Humboldt) Current',
-        type: 'cool', ocean: 'pacific', speed: 0.9,
-        dir: '智利南部 → 沿南美洲西岸向北至秘魯', driver: '西風漂流北分支與東南信風離岸湧升',
-        desc: '又稱洪堡涼流，是全球規模最大、湧升效應最顯著的涼流之一。',
-        climate: '強烈降溫減濕，在南美洲西岸造就全球最乾燥的「阿他加馬沙漠」。',
-        ecology: '湧升流帶來極豐富營養鹽，孕育世界著名的「秘魯漁場」（盛產鯷魚）；聖嬰年湧升減弱會重創漁獲。',
-        coords: [[-82, -42], [-81.5, -30], [-82, -18], [-88, -8]],
-        labelPos: [-91, -24], featured: true
+        id: 'peru', name: '秘魯涼流（洪堡涼流）', shortName: '秘魯涼流', en: 'Peru / Humboldt Current',
+        type: 'cool', ocean: 'pacific', speed: 1.0, featured: true,
+        coords: [[-82, -46], [-81, -32], [-82, -18], [-85, -8], [-92, -4]],
+        labelPos: [-92, -24],
+        dir: '沿南美西岸由南向北流動', driver: '西風漂流遇南美西岸北轉＋東南信風離岸湧升',
+        desc: '全球湧升效應最強的副熱帶涼流，沿智利與秘魯海岸北上匯入南赤道洋流。',
+        climate: '強烈降溫減濕，使智利與秘魯沿岸形成全球最乾燥的「阿他加馬沙漠」，但沿海常有低雲濃霧。',
+        ecology: '深層冷海水大量湧升帶來豐沛營養鹽，造就世界產量名列前茅的「秘魯漁場」（盛產鯷魚）。'
       },
 
       // --- ATLANTIC OCEAN ---
       {
         id: 'gulf_stream', name: '墨西哥灣流', shortName: '墨西哥灣流', en: 'Gulf Stream',
-        type: 'warm', ocean: 'atlantic', speed: 1.65,
-        dir: '佛羅里達海峽 → 美國東岸向東北奔流', driver: '北赤道洋流匯集墨西哥灣後強力湧出',
-        desc: '世界流量最大、流速最快的暖流，每秒輸送水量超過全球所有河流總和的數十倍。',
-        climate: '為美國東南部帶來暖濕氣候，並為大西洋颶風提供充沛熱能。',
-        ecology: '北上至紐芬蘭外海與拉布拉多寒流交會，形成「紐芬蘭漁場」與濃霧區。',
-        coords: [[-78, 25], [-74, 33], [-64, 39], [-50, 42]],
-        labelPos: [-65, 32], featured: true
+        type: 'warm', ocean: 'atlantic', speed: 1.55, featured: true,
+        coords: [[-79, 25], [-74, 33], [-64, 38], [-50, 41]],
+        labelPos: [-69, 32],
+        dir: '沿北美東岸由西南向東北急流', driver: '北大西洋北赤道洋流與加勒比海暖水匯集',
+        desc: '世界流速最快、流量最龐大的表層暖流，從墨西哥灣經佛羅里達海峽沿美國東岸急速北上。',
+        climate: '釋放龐大潛熱，使美國東南部溫暖多雨，並成為北大西洋溫帶氣旋的能量來源。',
+        ecology: '北上至紐芬蘭外海與拉布拉多寒流交會，形成著名的「紐芬蘭漁場」。'
       },
       {
         id: 'north_atlantic', name: '北大西洋暖流', shortName: '北大西洋暖流', en: 'North Atlantic Drift',
-        type: 'warm', ocean: 'atlantic', speed: 1.0,
-        dir: '紐芬蘭東方 → 橫越大西洋至西歐與北歐沿岸', driver: '墨西哥灣流延伸與中緯度西風吹拂',
-        desc: '墨西哥灣流的東北延伸段，一路深入北極圈內的挪威海與巴倫支海。',
-        climate: '「西歐與北歐的天然暖氣機」！使英國、挪威冬季遠比同緯度加拿大溫暖，造就俄羅斯摩爾曼斯克終年不凍港。',
-        ecology: '在北海與北極冷水交會形成世界四大漁場之一的「北海漁場」。',
-        coords: [[-46, 44], [-28, 51], [-8, 58], [14, 67]],
-        labelPos: [-22, 57], featured: true
+        type: 'warm', ocean: 'atlantic', speed: 1.05, featured: true,
+        coords: [[-46, 43], [-28, 50], [-10, 58], [8, 66], [28, 71]],
+        labelPos: [-22, 55],
+        dir: '由西南向東北深入北極海', driver: '墨西哥灣流延伸＋北半球盛行西風',
+        desc: '墨西哥灣流向東北延伸穿越北大西洋，一路流經英國、挪威沿岸直抵俄羅斯摩爾曼斯克。',
+        climate: '被譽為「歐洲的天然暖氣機」，使西歐與北歐冬季氣溫遠高於同緯度北美東岸，造就北極圈內的終年不凍港。',
+        ecology: '與北極冷海水交會形成世界級「北海漁場」，盛產鱈魚與鯡魚。'
       },
       {
         id: 'labrador', name: '拉布拉多寒流', shortName: '拉布拉多寒流', en: 'Labrador Current',
-        type: 'cold', ocean: 'atlantic', speed: 0.9,
-        dir: '格陵蘭西側、巴芬灣 → 加拿大東岸向南', driver: '北極海冰冷海水南下與極地東風',
-        desc: '源自北極海的冰冷海流，常夾帶來自格陵蘭冰川崩解的冰山南下（鐵達尼號即在此海域撞冰山）。',
-        climate: '使加拿大東岸冬季嚴寒漫長，與墨西哥灣流交會時易在紐芬蘭外海形成濃重海霧。',
-        ecology: '富含營養鹽，與墨西哥灣流交會造就歷史悠久的「紐芬蘭漁場」。',
-        coords: [[-62, 66], [-58, 58], [-53, 50], [-51, 44]],
-        labelPos: [-64, 54], featured: true
+        type: 'cold', ocean: 'atlantic', speed: 0.95, featured: true,
+        coords: [[-62, 65], [-56, 56], [-52, 47], [-58, 42]],
+        labelPos: [-64, 54],
+        dir: '沿加拿大東岸由北向南流動', driver: '北極海冷海水與格陵蘭融冰南下',
+        desc: '源自北極巴芬灣的冰冷寒流，沿加拿大拉布拉多高原東岸南下至紐芬蘭外海。',
+        climate: '使加拿大東岸冬季嚴寒漫長，且常挾帶格陵蘭冰山南下（歷史上鐵達尼號即在此海域撞擊冰山）。',
+        ecology: '與溫暖的墨西哥灣流相遇，造成濃厚海霧並孕育盛產鱈魚的「紐芬蘭漁場」。'
       },
       {
         id: 'canary', name: '加那利涼流', shortName: '加那利涼流', en: 'Canary Current',
-        type: 'cool', ocean: 'atlantic', speed: 0.7,
-        dir: '伊比利半島西側 → 西北非外海向南流', driver: '北大西洋暖流南分支與東北信風',
-        desc: '沿歐洲西南部與西北非海岸南下的涼流，為北大西洋副熱帶環流東側分支。',
-        climate: '降溫減濕，加劇非洲西北部沿海乾旱，使撒哈拉沙漠一路延伸至大西洋岸。',
-        ecology: '沿岸湧升流帶來豐富漁獲，為摩洛哥與西非重要漁區。',
-        coords: [[-13, 39], [-16, 31], [-19, 23], [-22, 16]],
-        labelPos: [-25, 29], featured: false
+        type: 'cool', ocean: 'atlantic', speed: 0.85, featured: false,
+        coords: [[-13, 38], [-17, 29], [-20, 20], [-24, 14]],
+        labelPos: [-23, 27],
+        dir: '沿西北非外海由北向南流動', driver: '北大西洋副熱帶環流東界＋東北信風',
+        desc: '流經伊比利半島西岸、摩洛哥與西班牙加那利群島外海的副熱帶涼流。',
+        climate: '具降溫減濕效果，使撒哈拉沙漠向西一路逼近大西洋海岸，同時讓加那利群島氣候涼爽宜人。',
+        ecology: '離岸風帶動沿岸湧升流，形成西北非重要的沙丁魚與章魚漁場。'
       },
       {
         id: 'n_eq_atl', name: '北赤道洋流（大西洋）', shortName: '北赤道洋流', en: 'North Equatorial Current (Atlantic)',
-        type: 'warm', ocean: 'atlantic', speed: 0.9,
-        dir: '西非維德角 → 橫越大西洋向西至加勒比海', driver: '東北信風吹送',
-        desc: '受東北信風驅動橫越大西洋的暖流，昔日哥倫布航向美洲便是搭乘此洋流與信風。',
-        climate: '持續將赤道熱能輸送往加勒比海與墨西哥灣。',
-        ecology: '串聯大西洋熱帶珊瑚礁與海龜遷徙路線。',
-        coords: [[-24, 14], [-40, 14], [-58, 15], [-72, 18]],
-        labelPos: [-48, 19], featured: false
+        type: 'warm', ocean: 'atlantic', speed: 0.95, featured: false,
+        coords: [[-24, 13], [-42, 14], [-60, 17]],
+        labelPos: [-43, 18],
+        dir: '由東向西橫越大西洋', driver: '東北信風吹拂',
+        desc: '在東北信風推動下自西非外海向西流入加勒比海與墨西哥灣，為墨西哥灣流的主要水源。',
+        climate: '高溫海水為加勒比海與大西洋颶風提供豐富水氣與熱能。',
+        ecology: '歷史上大航海時代哥倫布即善用此洋流與信風順流前往美洲。'
       },
       {
-        id: 'eq_counter_atl', name: '赤道逆流（大西洋）', shortName: '赤道逆流', en: 'Equatorial Counter Current (Atlantic)',
-        type: 'warm', ocean: 'atlantic', speed: 0.75,
-        dir: '中大西洋 → 向東流向西非幾內亞灣', driver: '海面坡度補償流',
-        desc: '由西向東流向西非幾內亞灣的赤道補償暖流（東段又稱幾內亞暖流）。',
-        climate: '為西非幾內亞灣沿岸帶來充沛熱帶雨林降水。',
-        ecology: '促進西非沿海熱帶海洋生物多樣性。',
-        coords: [[-48, 5], [-32, 5], [-16, 5], [-2, 4]],
-        labelPos: [-28, 8], featured: false
+        id: 'eq_counter_atl', name: '赤道逆流（大西洋）', shortName: '赤道逆流', en: 'Atlantic Equatorial Counter Current',
+        type: 'warm', ocean: 'atlantic', speed: 0.85, featured: false,
+        coords: [[-45, 5], [-26, 5], [-8, 4], [4, 2]],
+        labelPos: [-24, 7],
+        dir: '由西向東流向幾內亞灣', driver: '赤道無風帶海面坡度補償流',
+        desc: '夾在南北赤道洋流之間向東回流，流入西非幾內亞灣（又稱幾內亞暖流）。',
+        climate: '為西非幾內亞灣沿岸帶來高溫多雨的熱帶雨林氣候。',
+        ecology: '溫暖表層水支援幾內亞灣豐富的熱帶海洋物種。'
       },
       {
         id: 's_eq_atl', name: '南赤道洋流（大西洋）', shortName: '南赤道洋流', en: 'South Equatorial Current (Atlantic)',
-        type: 'warm', ocean: 'atlantic', speed: 0.95,
-        dir: '非洲西南外海 → 向西流至巴西東角', driver: '東南信風吹送',
-        desc: '橫越南大西洋熱帶海域的強勁暖流，抵達巴西東端後分流向北進入加勒比海、向南成為巴西暖流。',
-        climate: '將南大西洋暖水輸送至南美洲東北部沿岸。',
-        ecology: '支撐南美洲東北沿岸與熱帶海域生態。',
-        coords: [[5, -4], [-12, -5], [-28, -6], [-38, -9]],
-        labelPos: [-18, -9], featured: false
+        type: 'warm', ocean: 'atlantic', speed: 0.95, featured: false,
+        coords: [[4, -5], [-15, -6], [-34, -8]],
+        labelPos: [-18, -9],
+        dir: '由東向西流向巴西東岸', driver: '東南信風吹拂',
+        desc: '受東南信風推動自非洲西岸向西流動，遇巴西東凸海岸後主要向南分流為巴西暖流。',
+        climate: '為巴西東北部與亞馬遜河口沿岸帶來充沛熱帶降水。',
+        ecology: '串聯非洲與南美洲熱帶海域的海洋生物擴散通道。'
       },
       {
         id: 'brazil', name: '巴西暖流', shortName: '巴西暖流', en: 'Brazil Current',
-        type: 'warm', ocean: 'atlantic', speed: 0.85,
-        dir: '巴西東岸 → 向南流至烏拉圭與阿根廷外海', driver: '南赤道洋流遇南美洲大陸南轉',
-        desc: '沿南美洲大西洋岸向南流動的暖流，屬南大西洋副熱帶環流西側分支。',
-        climate: '使巴西東南部沿岸氣候溫暖濕潤，雨量豐沛。',
-        ecology: '在南緯 38° 附近與北上的福克蘭寒流交會，形成南美洲東岸重要漁場。',
-        coords: [[-36, -13], [-39, -22], [-45, -31], [-52, -39]],
-        labelPos: [-34, -27], featured: false
+        type: 'warm', ocean: 'atlantic', speed: 0.95, featured: false,
+        coords: [[-35, -12], [-40, -22], [-48, -32], [-53, -39]],
+        labelPos: [-38, -26],
+        dir: '沿巴西東岸由北向南流動', driver: '南赤道洋流遇巴西東岸南轉',
+        desc: '南大西洋副熱帶環流的西界暖流，沿巴西東南岸南下至拉普拉塔河口附近與福克蘭寒流交會。',
+        climate: '使巴西東南部（里約熱內盧、聖保羅沿岸）溫暖濕潤，年雨量豐沛。',
+        ecology: '在阿根廷外海與福克蘭寒流相遇形成鋒面區，聚集大量海洋哺乳類與魚群。'
       },
       {
-        id: 'falkland', name: '福克蘭寒流', shortName: '福克蘭寒流', en: 'Falkland (Malvinas) Current',
-        type: 'cold', ocean: 'atlantic', speed: 0.85,
-        dir: '德雷克海峽 → 經福克蘭群島沿阿根廷外海北上', driver: '西風漂流受南美洲南端阻擋北分',
-        desc: '源自南極海域西風漂流的寒冷分支，沿巴塔哥尼亞東岸向北流動。',
-        climate: '使阿根廷巴塔哥尼亞沿海氣溫偏低且氣候乾燥。',
-        ecology: '與巴西暖流交會處營養鹽豐富，盛產阿根廷魷魚，也是企鵝與海獅棲地。',
-        coords: [[-64, -54], [-60, -48], [-57, -43], [-54, -39]],
-        labelPos: [-63, -46], featured: false
+        id: 'falkland', name: '福克蘭寒流', shortName: '福克蘭寒流', en: 'Falkland / Malvinas Current',
+        type: 'cold', ocean: 'atlantic', speed: 0.9, featured: false,
+        coords: [[-64, -55], [-60, -48], [-57, -41]],
+        labelPos: [-65, -47],
+        dir: '沿阿根廷東岸由南向北流動', driver: '西風漂流通過德雷克海峽後北轉分支',
+        desc: '源自南極西風漂流的冰冷寒流，流經福克蘭群島（馬爾維納斯群島）並沿巴塔哥尼亞東岸北上。',
+        climate: '降溫減濕並疊加安地斯山背風雨影效應，使阿根廷巴塔哥尼亞高原形成溫帶沙漠。',
+        ecology: '冰冷且富含營養鹽的海水孕育龐大西南大西洋魷魚漁場與企鵝棲地。'
       },
       {
         id: 'benguela', name: '本吉拉涼流', shortName: '本吉拉涼流', en: 'Benguela Current',
-        type: 'cool', ocean: 'atlantic', speed: 0.8,
-        dir: '南非好望角 → 沿納米比亞與安哥拉西岸北上', driver: '西風漂流北轉與東南信風離岸湧升',
-        desc: '沿非洲西南海岸向北流動的強勁涼流，具極顯著的湧升現象。',
-        climate: '降溫減濕並常伴隨沿岸濃霧，造就世界上最古老的「納米比海岸沙漠」。',
-        ecology: '強大湧升流帶來豐富沙丁魚與海豹群落，是非洲西南部重要漁場。',
-        coords: [[14, -34], [12, -25], [10, -16], [7, -8]],
-        labelPos: [3, -22], featured: true
+        type: 'cool', ocean: 'atlantic', speed: 0.95, featured: true,
+        coords: [[14, -34], [12, -24], [10, -14], [6, -7]],
+        labelPos: [3, -22],
+        dir: '沿非洲西南岸由南向北流動', driver: '南大西洋副熱帶環流東界＋東南信風湧升',
+        desc: '沿南非西岸、納米比亞與安哥拉「本吉拉」外海北上的強勁副熱帶涼流。',
+        climate: '強烈降溫減濕造就古老的「納米比沙漠」與常年濃霧瀰漫的「骷髏海岸」，沿岸全年氣溫偏涼（10～20°C）。',
+        ecology: '強烈湧升流帶來極高基礎生產力，造就非洲西南岸重要漁場與海豹棲息地。'
       },
 
       // --- INDIAN OCEAN ---
       {
-        id: 'n_eq_ind', name: '北赤道洋流（印度洋）', shortName: '北赤道洋流', en: 'North Equatorial Current (Indian)',
-        type: 'warm', ocean: 'indian', speed: 0.85,
-        dir: '北印度洋（冬季向西，夏季隨西南季風反轉向東）', driver: '印度洋季風（冬東北、夏西南）',
-        desc: '全球唯一隨季風明顯反轉流向的大洋環流系統！課本圖 7-7 以冬季東北季風時的向西流向為主。',
-        climate: '主導印度洋熱量分配與南亞季風降雨強弱。',
-        ecology: '昔日鄭和下西洋與阿拉伯商船即利用冬夏洋流與季風反轉往返亞非。',
-        coords: [[90, 8], [76, 8], [62, 8], [52, 6]],
-        labelPos: [72, 12], featured: false
+        id: 'n_eq_ind', name: '北赤道洋流（印度洋／冬季）', shortName: '北赤道洋流', en: 'North Equatorial Current (Indian)',
+        type: 'warm', ocean: 'indian', speed: 0.9, featured: false,
+        coords: [[90, 7], [72, 7], [54, 6]],
+        labelPos: [72, 10],
+        dir: '冬季向西流（夏季受西南季風反轉向東）', driver: '南亞季風（冬季東北季風主導）',
+        desc: '北印度洋受顯著季風控制：課本圖示為冬季東北季風吹拂下的向西流向；夏季西南季風盛行時會整個反轉為順時針向東流動！',
+        climate: '海溫高且隨季風變換，直接影響印度次大陸的季風降雨與熱帶氣旋路徑。',
+        ecology: '夏季索馬利亞外海出現強烈離岸湧升，成為印度洋重要的季節性漁場。'
       },
       {
-        id: 'eq_counter_ind', name: '赤道逆流（印度洋）', shortName: '赤道逆流', en: 'Equatorial Counter Current (Indian)',
-        type: 'warm', ocean: 'indian', speed: 0.75,
-        dir: '東非外海 → 沿赤道附近向東流向蘇門答臘', driver: '冬季海面坡度補償流',
-        desc: '主要出現在冬季北半球東北季風期，將西印度洋暖水向東送回印尼蘇門答臘海域。',
-        climate: '調節赤道印度洋東西兩側海溫平衡（印度洋偶極振盪）。',
-        ecology: '維持馬爾地夫與赤道珊瑚礁生態連通性。',
-        coords: [[54, 1], [68, 1], [82, 1], [94, 0]],
-        labelPos: [74, 4], featured: false
+        id: 'eq_counter_ind', name: '赤道逆流（印度洋）', shortName: '赤道逆流', en: 'Indian Equatorial Counter Current',
+        type: 'warm', ocean: 'indian', speed: 0.8, featured: false,
+        coords: [[52, -3], [70, -3], [88, -3]],
+        labelPos: [71, -1],
+        dir: '由西向東回流', driver: '赤道無風帶補償流（冬季最明顯）',
+        desc: '主要在北半球冬季出現在南緯 2°～8° 之間，將東非外海堆積的暖水向東送回蘇門答臘海域。',
+        climate: '維持東印度洋與印尼群島一帶的暖水與旺盛對流降雨。',
+        ecology: '支撐馬爾地夫與印尼西岸豐富的熱帶珊瑚礁生態。'
       },
       {
         id: 's_eq_ind', name: '南赤道洋流（印度洋）', shortName: '南赤道洋流', en: 'South Equatorial Current (Indian)',
-        type: 'warm', ocean: 'indian', speed: 0.95,
-        dir: '印尼爪哇南側 → 橫越印度洋向西至馬達加斯加', driver: '東南信風吹送',
-        desc: '全年穩定由東向西橫越南印度洋的暖流。',
-        climate: '將熱帶印度洋暖水大量輸送至馬達加斯加與非洲東岸，為當地帶來豐沛雨量。',
-        ecology: '抵達非洲東岸後南轉形成強勁的阿古拉斯暖流。',
-        coords: [[102, -10], [84, -11], [66, -12], [50, -14]],
-        labelPos: [76, -15], featured: false
+        type: 'warm', ocean: 'indian', speed: 0.95, featured: false,
+        coords: [[102, -13], [80, -13], [56, -14]],
+        labelPos: [78, -16],
+        dir: '由東向西橫越印度洋', driver: '東南信風終年吹拂',
+        desc: '在東南信風穩定吹拂下，由澳洲西北與印尼外海一路向西流向馬達加斯加與東非沿岸。',
+        climate: '將大量熱帶暖水輸往馬達加斯加與莫三比克，助長西南印度洋熱帶氣旋。',
+        ecology: '構成南印度洋逆時針副熱帶環流的北界，串聯印度洋島嶼海洋生態。'
       },
       {
         id: 'agulhas', name: '阿古拉斯暖流', shortName: '阿古拉斯暖流', en: 'Agulhas Current',
-        type: 'warm', ocean: 'indian', speed: 1.35,
-        dir: '莫三比克海峽 → 沿南非東岸向西南流動', driver: '南赤道洋流遇非洲東岸南轉',
-        desc: '南印度洋最強的西邊界暖流，流經南非好望角外海時會產生著名的「阿古拉斯渦環」滲入大西洋。',
-        climate: '使南非東岸德班等地區氣候溫暖濕潤，與西岸受本吉拉涼流影響的乾旱形成強烈對比。',
-        ecology: '海流與西風巨浪相逆時常產生「瘋狗浪」，為全球著名險惡航道之一。',
-        coords: [[42, -18], [38, -26], [31, -33], [22, -37]],
-        labelPos: [44, -30], featured: false
+        type: 'warm', ocean: 'indian', speed: 1.35, featured: false,
+        coords: [[42, -18], [36, -26], [28, -33], [20, -37]],
+        labelPos: [36, -32],
+        dir: '沿非洲東南岸向西南南下', driver: '南赤道洋流遇東非與馬達加斯加南轉',
+        desc: '南半球最強勁的西界暖流，沿莫三比克海峽與南非東岸奔流至非洲最南端「阿古拉斯角」。',
+        climate: '使南非東岸（德班一帶）溫暖多雨，與西岸乾燥寒冷形成鮮明對比。',
+        ecology: '每年冬季南非東岸會出現壯觀的「沙丁魚大遷徙」，吸引鯨豚、鯊魚與海鳥群聚。'
       },
       {
         id: 'west_australia', name: '西澳涼流', shortName: '西澳涼流', en: 'West Australian Current',
-        type: 'cool', ocean: 'indian', speed: 0.7,
-        dir: '南印度洋西風漂流 → 沿澳洲西岸向北流動', driver: '西風漂流北分支與副熱帶環流',
-        desc: '沿澳洲西海岸由南向北流動的涼流，屬南印度洋副熱帶環流東側。',
-        climate: '降溫減濕，加上副熱帶高壓下沉氣流，使澳洲中西部形成廣大的維多利亞與吉布森沙漠。',
-        ecology: '沿岸較涼海水孕育澳洲西部重要的龍蝦漁業。',
-        coords: [[108, -36], [111, -28], [112, -21], [110, -15]],
-        labelPos: [101, -26], featured: false
+        type: 'cool', ocean: 'indian', speed: 0.85, featured: false,
+        coords: [[109, -36], [108, -27], [110, -18]],
+        labelPos: [100, -28],
+        dir: '沿澳洲西岸由南向北流動', driver: '西風漂流遇澳洲西南岸北轉',
+        desc: '南印度洋副熱帶環流的東界海流，將較冷的南印度洋海水沿西澳海岸帶向北方。',
+        climate: '降溫減濕效果顯著，使澳洲中西部呈現廣闊的乾燥沙漠氣候（大維多利亞、大沙沙漠延伸至西岸）。',
+        ecology: '水溫偏涼且清澈，與沿岸暖水交錯形成獨特的西澳海洋生物多樣性。'
       },
 
       // --- SOUTHERN OCEAN ---
       {
-        id: 'west_wind_drift', name: '西風漂流', shortName: '西風漂流', en: 'West Wind Drift (Antarctic Circumpolar)',
-        type: 'cold', ocean: 'southern', speed: 1.15,
-        dir: '南緯 45°–60° 環繞南極洲由西向東流動', driver: '南半球強勁且無陸地阻擋的盛行西風',
-        desc: '又稱南極繞極流，是全球唯一能完全環繞地球一圈、貫通太平洋、大西洋與印度洋的龐大寒流。',
-        climate: '將南極冰冷海水隔絕於高緯度，維持南極洲終年冰封；其北分支分別形成秘魯、本吉拉與西澳涼流。',
-        ecology: '深層營養鹽豐富，支撐龐大的南極磷蝦族群，是藍鯨與企鵝的食物鏈基石。',
-        coords: [[-50, -54], [5, -52], [65, -52], [125, -54], [180, -55], [-110, -55]],
-        labelPos: [65, -58], featured: true
+        id: 'west_wind_drift', name: '西風漂流（南極繞極流）', shortName: '西風漂流', en: 'West Wind Drift / Antarctic Circumpolar Current',
+        type: 'cold', ocean: 'southern', speed: 1.15, featured: true,
+        coords: [[-56, -56], [-10, -54], [40, -52], [95, -52], [150, -54], [-150, -55], [-96, -56]],
+        labelPos: [68, -56],
+        dir: '由西向東環繞南極洲一圈', driver: '南半球高緯度無陸地阻擋＋強勁盛行西風',
+        desc: '地球上唯一貫通太平洋、大西洋與印度洋的龐大寒流，也是全球總流量最大的洋流系統。',
+        climate: '阻隔中低緯度暖水向南極輸送，幫助維持南極洲終年冰封的極地氣候。',
+        ecology: '南極輻合帶附近冷暖水團交會翻湧，孕育極為龐大的南極磷蝦族群，支撐藍鯨與企鵝生態鏈。'
       }
     ];
 
     // =========================================================================
-    // 3. DRIFT BOTTLE PRESETS & QUIZ QUESTIONS
+    // 3. DRIFT BOTTLE PRESETS, NAMED LANDMARKS & QUIZ QUESTIONS
     // =========================================================================
+    const LANDMARKS = [
+      {
+        id: 'cape_agulhas',
+        name: '阿古拉斯角',
+        shortName: '阿古拉斯角',
+        en: 'Cape Agulhas, South Africa',
+        region: '非洲最南端（南非）',
+        lon: 20.00,
+        lat: -34.83,
+        currentId: 'agulhas',
+        currentName: '阿古拉斯暖流',
+        summary: '阿古拉斯角位於非洲大陸的最南端，地理位置上一般將此地做為印度洋與大西洋的正式分界點。',
+        caption: '現場設有「印度洋（INDIAN OCEAN）」與「大西洋（ATLANTIC OCEAN）」分界石碑。',
+        oceanNote: '南印度洋最強的「阿古拉斯暖流」沿南非東岸南下，在阿古拉斯角與好望角外海與大西洋冷海水交會，常產生巨大的渦環滲入大西洋，同時因海流與西風巨浪相逆而形成聞名航海界的險惡海況。',
+        svgScene: () => `
+          <svg viewBox="0 0 320 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="ag-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#93c5fd"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="115" fill="url(#ag-sky)"/>
+            <rect y="105" width="320" height="45" fill="#0369a1"/>
+            <path d="M0 120 Q40 112 80 120 T160 120 T240 120 T320 120" fill="none" stroke="#e0f2fe" stroke-width="2.5" opacity="0.7"/>
+            <rect y="142" width="320" height="58" fill="#a8a29e"/>
+            <polygon points="10,148 55,124 95,148" fill="#78716c"/>
+            <polygon points="225,148 275,120 315,148" fill="#78716c"/>
+            <!-- Stone Monument -->
+            <rect x="118" y="88" width="84" height="62" rx="4" fill="#d6d3d1" stroke="#57534e" stroke-width="2"/>
+            <rect x="138" y="100" width="44" height="36" rx="3" fill="#0f766e" stroke="#134e4a" stroke-width="1.5"/>
+            <text x="160" y="116" text-anchor="middle" fill="#ccfbf1" font-size="7" font-weight="bold">CAPE</text>
+            <text x="160" y="127" text-anchor="middle" fill="#ccfbf1" font-size="7" font-weight="bold">AGULHAS</text>
+            <!-- Ocean Boundary Signs -->
+            <rect x="42" y="156" width="106" height="24" rx="4" fill="#1e40af" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="95" y="172" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">◀ 印度洋</text>
+            <rect x="172" y="156" width="106" height="24" rx="4" fill="#1e40af" stroke="#bfdbfe" stroke-width="1.5"/>
+            <text x="225" y="172" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">大西洋 ▶</text>
+          </svg>`
+      },
+      {
+        id: 'falkland_islands',
+        name: '福克蘭群島（馬爾維納斯群島）',
+        shortName: '福克蘭群島',
+        en: 'Falkland Islands / Islas Malvinas',
+        region: '南美洲外海（英國海外領地）',
+        lon: -59.52,
+        lat: -51.80,
+        currentId: 'falkland',
+        currentName: '福克蘭寒流',
+        summary: '福克蘭群島是英國在南美洲東南外海的領地，與阿根廷之間存有主權爭議，阿根廷將此群島稱為「馬爾維納斯群島」。',
+        caption: '島上可見成群企鵝，並以溫帶草原上的綿羊養殖業聞名。',
+        oceanNote: '源自南極西風漂流的冰冷分支「福克蘭寒流」流經群島並沿阿根廷巴塔哥尼亞東岸北上，使當地氣候冷涼多風；寒流帶來豐富營養鹽，孕育龐大魷魚漁場與企鵝、海獅等寒帶海洋生態。',
+        svgScene: () => `
+          <svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="82" fill="#cbd5e1"/>
+            <rect y="78" width="320" height="52" fill="#0284c7"/>
+            <path d="M0 124 Q90 112 180 122 T320 118 L320 200 L0 200 Z" fill="#4d7c0f"/>
+            <!-- Fluffy Sheep -->
+            <g transform="translate(195,126)">
+              <ellipse cx="22" cy="18" rx="18" ry="12" fill="#f1f5f9"/>
+              <circle cx="8" cy="14" r="6" fill="#475569"/>
+              <line x1="14" y1="28" x2="14" y2="36" stroke="#334155" stroke-width="2.5"/>
+              <line x1="28" y1="28" x2="28" y2="36" stroke="#334155" stroke-width="2.5"/>
+            </g>
+            <g transform="translate(242,132) scale(0.85)">
+              <ellipse cx="22" cy="18" rx="18" ry="12" fill="#e2e8f0"/>
+              <circle cx="8" cy="14" r="6" fill="#475569"/>
+              <line x1="14" y1="28" x2="14" y2="36" stroke="#334155" stroke-width="2.5"/>
+              <line x1="28" y1="28" x2="28" y2="36" stroke="#334155" stroke-width="2.5"/>
+            </g>
+            <!-- Penguins -->
+            <g transform="translate(54,136)">
+              <ellipse cx="10" cy="22" rx="8" ry="15" fill="#0f172a"/>
+              <ellipse cx="11" cy="24" rx="5" ry="11" fill="#ffffff"/>
+              <circle cx="10" cy="8" r="5.5" fill="#0f172a"/>
+              <polygon points="15,8 21,10 15,11" fill="#f97316"/>
+            </g>
+            <g transform="translate(92,142) scale(0.92)">
+              <ellipse cx="10" cy="22" rx="8" ry="15" fill="#0f172a"/>
+              <ellipse cx="11" cy="24" rx="5" ry="11" fill="#ffffff"/>
+              <circle cx="10" cy="8" r="5.5" fill="#0f172a"/>
+              <polygon points="15,8 21,10 15,11" fill="#f97316"/>
+            </g>
+            <g transform="translate(132,140) scale(0.96)">
+              <ellipse cx="10" cy="22" rx="8" ry="15" fill="#0f172a"/>
+              <ellipse cx="11" cy="24" rx="5" ry="11" fill="#ffffff"/>
+              <circle cx="10" cy="8" r="5.5" fill="#0f172a"/>
+              <polygon points="15,8 21,10 15,11" fill="#f97316"/>
+            </g>
+            <text x="160" y="190" text-anchor="middle" fill="#ecfccb" font-size="11" font-weight="bold">南大西洋寒涼島嶼：企鵝與綿羊養殖業</text>
+          </svg>`
+      },
+      {
+        id: 'canary_islands',
+        name: '加那利群島',
+        shortName: '加那利群島',
+        en: 'Canary Islands, Spain',
+        region: '非洲西北方外海（西班牙海外領地）',
+        lon: -16.63,
+        lat: 28.29,
+        currentId: 'canary',
+        currentName: '加那利涼流',
+        summary: '加那利群島位於非洲西北部（摩洛哥）外海的大西洋中，為火山群島，是西班牙重要的海外自治區領地。',
+        caption: '氣候溫暖宜人且陽光充足，是歐洲著名的海島度假勝地。',
+        oceanNote: '「加那利涼流」由北向南流經此海域，調節了副熱帶高溫使群島四季如春；同時涼流的降溫減濕效應也使鄰近的西北非沿岸極為乾燥，讓撒哈拉沙漠一路延伸至大西洋岸。',
+        svgScene: () => `
+          <svg viewBox="0 0 320 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="cn-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0369a1"/><stop offset="65%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#fde68a"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="120" fill="url(#cn-sky)"/>
+            <circle cx="160" cy="76" r="22" fill="#fef08a" opacity="0.95"/>
+            <rect y="112" width="320" height="88" fill="#0e7490"/>
+            <!-- Sun reflection -->
+            <ellipse cx="160" cy="146" rx="34" ry="10" fill="#fde047" opacity="0.4"/>
+            <!-- White Mediterranean Coastal Houses -->
+            <path d="M0 135 L95 148 L95 200 L0 200 Z" fill="#475569"/>
+            <rect x="14" y="114" width="32" height="30" fill="#f8fafc"/>
+            <rect x="14" y="110" width="32" height="6" fill="#ea580c"/>
+            <rect x="52" y="124" width="28" height="24" fill="#f1f5f9"/>
+            <rect x="52" y="120" width="28" height="5" fill="#ea580c"/>
+            <path d="M320 132 L218 152 L218 200 L320 200 Z" fill="#475569"/>
+            <rect x="240" y="116" width="36" height="30" fill="#f8fafc"/>
+            <rect x="240" y="112" width="36" height="6" fill="#dc2626"/>
+            <rect x="282" y="126" width="26" height="24" fill="#f1f5f9"/>
+            <!-- Bougainvillea flowers -->
+            <circle cx="290" cy="176" r="14" fill="#a21caf"/>
+            <circle cx="268" cy="186" r="12" fill="#c026d3"/>
+            <circle cx="308" cy="188" r="13" fill="#86198f"/>
+          </svg>`
+      },
+      {
+        id: 'benguela_city',
+        name: '本吉拉（安哥拉）',
+        shortName: '本吉拉',
+        en: 'Benguela, Angola',
+        region: '非洲西南部（安哥拉濱海港口）',
+        lon: 13.41,
+        lat: -12.58,
+        currentId: 'benguela',
+        currentName: '本吉拉涼流',
+        summary: '本吉拉是非洲西部安哥拉濱臨大西洋的重要港口城市，歷史上即為非洲西南岸的貿易中心。',
+        caption: '濱臨大西洋的沙灘港口與沿海濃霧景觀。',
+        oceanNote: '本吉拉涼流與向南流的溫暖阿古拉斯暖流在好望角附近混合，造就豐富海洋生態與不穩定氣流；北上的本吉拉涼流使納米比亞海岸形成沙漠、降水極稀少，更讓「骷髏海岸」常年濃霧不散，全年氣溫多徘徊於 10°C～20°C 之間。',
+        svgScene: () => `
+          <svg viewBox="0 0 320 200" class="w-full h-full">
+            <defs>
+              <linearGradient id="bg-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#e2e8f0"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="110" fill="url(#bg-sky)"/>
+            <rect y="106" width="320" height="44" fill="#0369a1"/>
+            <!-- Coastal Fog Bands -->
+            <ellipse cx="220" cy="106" rx="95" ry="12" fill="#f8fafc" opacity="0.65"/>
+            <ellipse cx="140" cy="116" rx="75" ry="8" fill="#f1f5f9" opacity="0.5"/>
+            <!-- Sandy Beach & Promenade -->
+            <polygon points="0,128 245,200 0,200" fill="#fde68a"/>
+            <polygon points="0,122 140,162 0,168" fill="#d97706" opacity="0.35"/>
+            <!-- Port Building & Palm Trees -->
+            <rect x="14" y="96" width="44" height="34" fill="#fbcfe8" stroke="#be185d" stroke-width="1"/>
+            <polygon points="10,96 36,80 62,96" fill="#be185d"/>
+            <line x1="78" y1="138" x2="82" y2="96" stroke="#78350f" stroke-width="3.5"/>
+            <path d="M82 96 Q66 86 60 98 M82 96 Q98 86 104 98 M82 96 Q82 78 94 82" stroke="#15803d" stroke-width="3" fill="none"/>
+            <text x="200" y="186" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="bold">安哥拉大西洋港口・沿岸湧升與濃霧</text>
+          </svg>`
+      },
+      {
+        id: 'labrador_plateau',
+        name: '加拿大拉布拉多高原',
+        shortName: '拉布拉多高原',
+        en: 'Labrador Plateau, Canada',
+        region: '加拿大東北角（紐芬蘭與拉布拉多省）',
+        lon: -61.50,
+        lat: 53.50,
+        currentId: 'labrador',
+        currentName: '拉布拉多寒流',
+        summary: '位於加拿大東北角的拉布拉多高原氣候嚴寒、冬季冰雪覆蓋，廣受喜愛的「拉布拉多犬」正是起源於此地區的犬種！',
+        caption: '高緯度雪覆山丘與色彩繽紛的北國海港聚落。',
+        oceanNote: '源自北極海的「拉布拉多寒流」沿高原東岸南下，使加拿大東岸冬季嚴寒漫長並常夾帶冰山；南下至紐芬蘭外海與溫暖的墨西哥灣流交會時，形成濃重海霧與世界知名的「紐芬蘭漁場」。',
+        svgScene: () => `
+          <svg viewBox="0 0 320 200" class="w-full h-full">
+            <rect width="320" height="125" fill="#0284c7"/>
+            <!-- Snowy Hills -->
+            <path d="M0 118 Q70 72 150 105 T320 92 L320 156 L0 156 Z" fill="#f8fafc"/>
+            <path d="M0 132 Q110 108 210 128 T320 118 L320 156 L0 156 Z" fill="#e2e8f0"/>
+            <!-- Cold Arctic Harbor -->
+            <rect y="154" width="320" height="46" fill="#1e3a8a"/>
+            <path d="M30 168 L110 168 M180 176 L280 176" stroke="#93c5fd" stroke-width="2" opacity="0.5"/>
+            <!-- Colorful Canadian Coastal Houses -->
+            <rect x="42" y="128" width="22" height="18" fill="#eab308"/>
+            <polygon points="40,128 53,118 66,128" fill="#475569"/>
+            <rect x="76" y="132" width="24" height="16" fill="#ef4444"/>
+            <polygon points="74,132 88,122 102,132" fill="#334155"/>
+            <rect x="118" y="124" width="22" height="20" fill="#22c55e"/>
+            <polygon points="116,124 129,114 142,124" fill="#334155"/>
+            <rect x="218" y="126" width="24" height="18" fill="#3b82f6"/>
+            <polygon points="216,126 230,116 244,126" fill="#1e293b"/>
+            <rect x="254" y="130" width="22" height="16" fill="#f97316"/>
+            <polygon points="252,130 265,120 278,130" fill="#334155"/>
+            <text x="160" y="188" text-anchor="middle" fill="#dbeafe" font-size="11" font-weight="bold">北國冰雪海港・拉布拉多犬原鄉</text>
+          </svg>`
+      }
+    ];
+
     const DRIFT_PRESETS = [
       { id: 'taiwan', name: '台灣花蓮外海', lon: 122.4, lat: 23.8, note: '搭乘黑潮向東北直奔日本，再併入北太平洋暖流橫越太平洋！' },
       { id: 'peru', name: '秘魯外海', lon: -83, lat: -16, note: '順著秘魯涼流向北，再轉入南赤道洋流橫越整個南太平洋。' },
@@ -989,8 +1295,9 @@
       mode: 'explore',          // 'explore' | 'drift' | 'quiz'
       mapTheme: 'realistic',    // 'realistic' | 'textbook'
       selectedId: null,
+      activeLandmarkIdx: 0,
       filters: { type: 'all', ocean: 'all' },
-      layers: { arrows: true, labels: true, winds: false, gyres: false, anim: true },
+      layers: { arrows: true, labels: true, winds: false, gyres: false, landmarks: true, anim: true },
       view: { scale: 1, tx: 0, ty: 0 },
       drift: {
         active: false, paused: false, speed: 1,
@@ -1581,6 +1888,129 @@
           lblLayer.appendChild(txt);
         }
       });
+
+      renderLandmarks();
+    }
+
+    function renderLandmarks() {
+      const lmLayer = document.getElementById('layer-landmarks');
+      if (!lmLayer) return;
+      lmLayer.innerHTML = '';
+
+      const hideForQuiz = (state.mode === 'quiz' && state.quiz.active);
+      if (!state.layers.landmarks || hideForQuiz) return;
+
+      const mobile = isMobileScreen();
+      const isDark = state.mapTheme === 'realistic';
+
+      LANDMARKS.forEach((lm, idx) => {
+        const [x, y] = proj(lm.lon, lm.lat);
+        const g = createSvgEl('g', {
+          class: 'landmark-pin',
+          transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`
+        });
+
+        // Pulsing beacon ring
+        g.appendChild(createSvgEl('circle', {
+          cx: 0, cy: 0, r: mobile ? 7.5 : 6,
+          fill: 'none', stroke: '#fbbf24', 'stroke-width': '1.6',
+          class: 'pin-beacon'
+        }));
+
+        // Map pin teardrop shape
+        const scale = mobile ? 1.18 : 1.0;
+        const pinPath = createSvgEl('path', {
+          d: 'M 0 0 C -5 -6, -8 -10.5, -8 -14.5 A 8 8 0 1 1 8 -14.5 C 8 -10.5, 5 -6, 0 0 Z',
+          transform: `scale(${scale})`,
+          fill: '#f59e0b',
+          stroke: '#ffffff',
+          'stroke-width': '1.6'
+        });
+        g.appendChild(pinPath);
+
+        // Inner dot
+        g.appendChild(createSvgEl('circle', {
+          cx: 0, cy: -14.5 * scale, r: 2.8 * scale,
+          fill: '#0f172a'
+        }));
+
+        // Compact pill label
+        const lbl = createSvgEl('text', {
+          x: 0, y: 12.5,
+          'text-anchor': 'middle',
+          fill: isDark ? '#fef08a' : '#92400e',
+          'font-size': mobile ? '11.5' : '10',
+          'font-weight': '800',
+          class: 'current-label'
+        });
+        lbl.textContent = lm.shortName;
+        g.appendChild(lbl);
+
+        // Generous invisible touch/click target
+        g.appendChild(createSvgEl('circle', {
+          cx: 0, cy: -8, r: mobile ? 22 : 16,
+          fill: 'transparent'
+        }));
+
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openLandmarkModal(idx);
+        });
+        g.addEventListener('mouseenter', (e) => {
+          if (!window.matchMedia('(hover: hover)').matches) return;
+          const tt = document.getElementById('map-tooltip');
+          document.getElementById('tt-name').textContent = `📍 ${lm.name}`;
+          document.getElementById('tt-meta').textContent = `${formatLatLon(lm.lon, lm.lat)}（點擊開啟地理透視鏡）`;
+          tt.classList.remove('hidden');
+          moveTooltip(e);
+        });
+        g.addEventListener('mousemove', moveTooltip);
+        g.addEventListener('mouseleave', hideTooltip);
+
+        lmLayer.appendChild(g);
+      });
+    }
+
+    function openLandmarkModal(indexOrId) {
+      const idx = typeof indexOrId === 'number'
+        ? indexOrId
+        : LANDMARKS.findIndex(l => l.id === indexOrId);
+      if (idx < 0 || idx >= LANDMARKS.length) return;
+
+      state.activeLandmarkIdx = idx;
+      const lm = LANDMARKS[idx];
+
+      document.getElementById('lm-title').textContent = lm.name;
+      document.getElementById('lm-en').textContent = lm.en;
+      document.getElementById('lm-coords').textContent = formatLatLon(lm.lon, lm.lat);
+      document.getElementById('lm-region').textContent = lm.region;
+      document.getElementById('lm-current-tag').textContent = `命名洋流：${lm.currentName}`;
+      document.getElementById('lm-illustration').innerHTML = lm.svgScene();
+      document.getElementById('lm-summary').textContent = lm.summary;
+      document.getElementById('lm-caption').textContent = lm.caption;
+      document.getElementById('lm-ocean-note').textContent = lm.oceanNote;
+      document.getElementById('lm-pager').textContent = `${idx + 1} / ${LANDMARKS.length}`;
+      document.getElementById('lm-jump-label').textContent = `查看「${lm.currentName}」`;
+
+      hideTooltip();
+      document.getElementById('landmark-modal').classList.remove('hidden');
+    }
+
+    function closeLandmarkModal() {
+      document.getElementById('landmark-modal').classList.add('hidden');
+    }
+
+    function stepLandmark(delta) {
+      const next = (state.activeLandmarkIdx + delta + LANDMARKS.length) % LANDMARKS.length;
+      openLandmarkModal(next);
+    }
+
+    function jumpToLandmarkCurrent() {
+      const lm = LANDMARKS[state.activeLandmarkIdx];
+      if (!lm) return;
+      closeLandmarkModal();
+      if (state.mode !== 'explore') switchMode('explore');
+      selectCurrent(lm.currentId);
     }
 
     // =========================================================================
@@ -1695,9 +2125,15 @@
       const btn = document.getElementById(`btn-layer-${name}`);
 
       if (btn) {
-        btn.className = active
-          ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-sky-50 border-sky-300 text-sky-800 flex items-center gap-1'
-          : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center gap-1';
+        if (name === 'landmarks') {
+          btn.className = active
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-amber-50 border-amber-300 text-amber-800 flex items-center gap-1'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center gap-1';
+        } else {
+          btn.className = active
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-sky-50 border-sky-300 text-sky-800 flex items-center gap-1'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all bg-white border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center gap-1';
+        }
       }
 
       if (name === 'winds') document.getElementById('layer-winds').classList.toggle('hidden', !active);
@@ -2200,6 +2636,19 @@
         btn.onclick = () => selectCurrent(cur.id);
         qList.appendChild(btn);
       });
+
+      // Named Landmarks (地理透視鏡) quick list
+      const lmList = document.getElementById('quick-landmark-list');
+      if (lmList) {
+        lmList.innerHTML = '';
+        LANDMARKS.forEach((lm, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold flex items-center gap-1.5 transition-all';
+          btn.innerHTML = `<i class="fa-solid fa-location-dot text-amber-500"></i><span>${lm.shortName}</span>`;
+          btn.onclick = () => openLandmarkModal(idx);
+          lmList.appendChild(btn);
+        });
+      }
 
       // Drift Presets
       const dList = document.getElementById('drift-presets');
